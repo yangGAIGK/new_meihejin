@@ -115,16 +115,18 @@ body {
 
 // 按钮
 .el-button--primary {
-  background: var(--accent-gradient) !important;
+  background: var(--accent-primary) !important;
+  color: #ffffff !important;
   border: none !important;
   border-radius: var(--radius-sm) !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   letter-spacing: 0.5px !important;
   transition: all 0.3s ease !important;
-  box-shadow: 0 0 15px rgba(0, 212, 255, 0.3) !important;
+  box-shadow: 0 0 15px rgba(0, 212, 255, 0.2) !important;
   &:hover {
+    background: #00bced !important;
     transform: translateY(-1px) !important;
-    box-shadow: 0 0 25px rgba(0, 212, 255, 0.5) !important;
+    box-shadow: 0 0 25px rgba(0, 212, 255, 0.4) !important;
   }
 }
 

@@ -376,12 +376,9 @@ export default {
 
 /* 标题字号稍微调大一点 */
 .title-main {
-  font-size: 19px; /* 从17px改为19px */
+  font-size: 19px;
   font-weight: 700;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #ffffff; /* 纯白实色，与深色背景完美适配 */
   letter-spacing: 1px;
   line-height: 1.2;
 }
@@ -428,19 +425,18 @@ export default {
 }
 
 .logout-btn {
-  background: transparent !important;
-  border: 1px solid var(--border-default) !important;
-  color: var(--text-secondary) !important;
+  background: var(--bg-overlay) !important;
+  border: none !important;
+  color: var(--text-primary) !important;
   border-radius: var(--radius-sm) !important;
   font-size: 13px !important;
   height: 32px !important;
-  padding: 0 12px !important;
+  padding: 0 16px !important;
   transition: all 0.3s ease !important;
 
   &:hover {
-    background: rgba(239, 68, 68, 0.1) !important;
-    border-color: rgba(239, 68, 68, 0.4) !important;
-    color: #f87171 !important;
+    background: #e11d48 !important; /* 实色悬浮红 */
+    color: #ffffff !important;
   }
 }
 
