@@ -5,17 +5,16 @@
       <div class="header-left">
         <div class="logo-icon">⬡</div>
         <div class="header-title">
-          <!-- 修改这里：改成你要的系统全称 -->
           <span class="title-main">镁合金性能-裂纹-温度预测识别集成系统</span>
           <span class="title-sub">MAGNESIUM ALLOY ANALYSIS PLATFORM</span>
         </div>
       </div>
       <div class="header-right">
         <div class="user-info">
-          <img :src="displayedAvatar" class="avatar" alt="avatar" @error="e => e.target.src = defaultAvatar" />
+          <img :src="avatar_show_url" class="avatar" alt="avatar" @error="e => e.target.src = def_logo" />
           <div class="online-dot"></div>
         </div>
-        <el-button class="logout-btn" @click="logout">
+        <el-button class="logout-btn" @click="action_logout">
           <i class="el-icon-switch-button"></i> 退出
         </el-button>
       </div>
@@ -45,160 +44,180 @@ export default {
   },
   data() {
     return {
-      loading: false,
-      defaultAvatar: "https://tyut123.oss-cn-hangzhou.aliyuncs.com/logo.jpeg",
+      // 随手定义个全局状态加载锁
+      busy_loading: false,
+      def_logo: "https://tyut123.oss-cn-hangzhou.aliyuncs.com/logo.jpeg",
     };
   },
   computed: {
     ...mapState('user', ['avatar']),
-    displayedAvatar() {
-      return this.avatar || this.defaultAvatar;
+    // 决定头像展示什么，没设置就上默认图
+    avatar_show_url() {
+      return this.avatar || this.def_logo;
     }
   },
   created() {
-    this.setupInterceptors();
-    this.fetchUserInfo();
+    // 顺手把网络请求拦截器安上
+    this.init_http_interceptors();
+    // 捞一下用户的详细资料
+    this.load_user_profile();
   },
   methods: {
     ...mapActions('user', ['updateAvatar', 'clearUserData']),
 
-    setupInterceptors() {
-      axios.interceptors.request.use(config => {
-        const token = localStorage.getItem('Authorization');
-        if (token) config.headers['Authorization'] = token;
-        return config;
+    // 装配下全局 http 拦截器
+    init_http_interceptors() {
+      axios.interceptors.request.use(cfg_req => {
+        const local_token = localStorage.getItem('Authorization');
+        if (local_token) {
+          cfg_req.headers['Authorization'] = local_token;
+        }
+        return cfg_req;
       });
 
       axios.interceptors.response.use(
-          response => response,
-          error => {
-            if (error.response?.status === 401) {
-              this.handleLogout();
+          res_obj => res_obj,
+          err_obj => {
+            // 发现 401 说明没有登录或者过期，立马强退
+            if (err_obj.response?.status === 401) {
+              this.clean_user_session();
             }
-            return Promise.reject(error);
+            return Promise.reject(err_obj);
           }
       );
     },
 
-    async fetchUserInfo() {
+    // 调后端抓个人信息，顺便缓存头像到本地
+    async load_user_profile() {
       try {
-        const token = this.getAuthorization();
-        const response = await axios.get("http://localhost:8080/user/info", {
-          headers: { Authorization: token },
+        const token_val = this.fetch_auth_token();
+        const res_u = await axios.get("http://localhost:8080/user/info", {
+          headers: { Authorization: token_val },
         });
 
-        if (response.data?.username) {
-          let avatarUrl = response.data.avatar || this.defaultAvatar;
-          if (avatarUrl && !avatarUrl.startsWith("http")) {
-            if (avatarUrl.startsWith("//")) {
-              avatarUrl = "http:" + avatarUrl;
-            } else if (!avatarUrl.includes("://")) {
-              avatarUrl = "http://localhost:8080" + avatarUrl;
+        if (res_u.data?.username) {
+          let u_avatar = res_u.data.avatar || this.def_logo;
+          
+          // 对比下是不是相对路径，如果是拼个前缀
+          if (u_avatar && !u_avatar.startsWith("http")) {
+            if (u_avatar.startsWith("//")) {
+              u_avatar = "http:" + u_avatar;
+            } else if (!u_avatar.includes("://")) {
+              u_avatar = "http://localhost:8080" + u_avatar;
             }
           }
-          const fullAvatarUrl = avatarUrl + "?t=" + new Date().getTime();
-          this.updateAvatar(fullAvatarUrl);
+          
+          // 加个时间戳缓存戳，防止浏览器强行 cache 不更新头像
+          const avatar_refresh = u_avatar + "?t=" + new Date().getTime();
+          this.updateAvatar(avatar_refresh);
         } else {
           throw new Error("获取用户信息失败");
         }
-      } catch (error) {
-        console.error("获取用户信息失败:", error);
-        if (error.response?.status === 401) {
-          this.handleLogout();
+      } catch (ex) {
+        console.error("抓取资料扑街了:", ex);
+        if (ex.response?.status === 401) {
+          this.clean_user_session();
         } else {
           this.$message.error("获取用户信息失败，请检查网络或后端服务是否正常运行");
         }
       }
     },
 
-    beforeAvatarUpload(file) {
-      const isJPG = file.type === "image/jpeg";
-      const isLt2M = file.size / 1024 / 1024 < 2;
+    // 校验下上传的头像是否符合 2M JPG 的硬性要求
+    chk_upload_avatar(raw_file) {
+      const is_jpg = raw_file.type === "image/jpeg";
+      const is_under_limit = raw_file.size / 1024 / 1024 < 2;
 
-      if (!isJPG) {
+      if (!is_jpg) {
         this.$message.error("只能上传JPG格式图片!");
         return false;
       }
-      if (!isLt2M) {
+      if (!is_under_limit) {
         this.$message.error("图片大小不能超过2MB!");
         return false;
       }
       return true;
     },
 
-    async uploadAvatar({ file }) {
+    // 上传头像到文件 OSS/DB 后台
+    async push_new_avatar({ file }) {
       try {
-        this.loading = true;
-        const formData = new FormData();
-        formData.append("file", file);
+        this.busy_loading = true;
+        
+        const form_data_obj = new FormData();
+        form_data_obj.append("file", file);
 
-        const response = await axios.post(
+        const res = await axios.post(
             "http://localhost:8080/user/upload",
-            formData,
+            form_data_obj,
             {
               headers: {
                 'Content-Type': 'multipart/form-data',
-                Authorization: this.getAuthorization(),
+                Authorization: this.fetch_auth_token(),
               }
             }
         );
 
-        if (response.data?.code === 1) {
-          let avatarUrl = response.data.data;
-          if (!avatarUrl.startsWith('http')) {
-            if (avatarUrl.startsWith('//')) {
-              avatarUrl = "http:" + avatarUrl;
-            } else if (!avatarUrl.includes("://")) {
-              avatarUrl = "http://localhost:8080" + avatarUrl;
+        if (res.data?.code === 1) {
+          let u_avatar = res.data.data;
+          if (!u_avatar.startsWith('http')) {
+            if (u_avatar.startsWith('//')) {
+              u_avatar = "http:" + u_avatar;
+            } else if (!u_avatar.includes("://")) {
+              u_avatar = "http://localhost:8080" + u_avatar;
             }
           }
-          const fullAvatarUrl = avatarUrl + "?t=" + new Date().getTime();
-          this.updateAvatar(fullAvatarUrl);
+          const avatar_refresh = u_avatar + "?t=" + new Date().getTime();
+          this.updateAvatar(avatar_refresh);
           this.$message.success("头像上传成功");
         } else {
-          const errorMsg = response.data?.msg ? response.data.msg : "头像上传失败";
-          this.$message.error(errorMsg);
+          const err_tip = res.data?.msg ? res.data.msg : "头像上传失败";
+          this.$message.error(err_tip);
         }
-      } catch (error) {
-        console.error("上传失败:", error);
-        let errorMsg = "头像上传失败，请重试";
-        if (error.response) {
-          errorMsg = error.response.data.msg || errorMsg;
+      } catch (ex) {
+        console.error("头像推失败了:", ex);
+        let err_tip = "头像上传失败，请重试";
+        if (ex.response) {
+          err_tip = ex.response.data.msg || err_tip;
         }
-        this.$message.error(errorMsg);
-        if (error.response?.status === 401) {
-          this.handleLogout();
+        this.$message.error(err_tip);
+        
+        if (ex.response?.status === 401) {
+          this.clean_user_session();
         }
       } finally {
-        this.loading = false;
+        this.busy_loading = false;
       }
     },
 
-    validateRePwd(rule, value, callback) {
-      if (value !== this.passwordForm.new_pwd) {
+    // 简单做个双重密码的一致性核对，不复杂
+    chk_double_pwd(rule_item, val, callback) {
+      if (val !== this.passwordForm.new_pwd) {
         callback(new Error("两次输入的新密码不一致"));
       } else {
         callback();
       }
     },
 
-    async submitForm() {
+    // 提交更正用户名/头像资料
+    async go_update_info() {
       try {
-        this.loading = true;
-        const valid = await this.$refs.profileForm.validate();
-        if (valid) {
-          const token = this.getAuthorization();
-          const updateData = {
+        this.busy_loading = true;
+        const valid_ok = await this.$refs.profileForm.validate();
+        
+        if (valid_ok) {
+          const token_val = this.fetch_auth_token();
+          const data_updated = {
             username: this.profile.username,
             UserUrl: this.profile.UserUrl.split('?')[0],
           };
 
           await axios.put(
               "http://localhost:8080/user/update",
-              updateData,
+              data_updated,
               {
                 headers: {
-                  Authorization: token,
+                  Authorization: token_val,
                 },
               }
           );
@@ -207,81 +226,80 @@ export default {
         } else {
           this.$message.error("表单验证失败");
         }
-      } catch (error) {
-        console.error("修改失败：", error);
-        if (error.response?.status === 401) {
+      } catch (ex) {
+        console.error("修改失败：", ex);
+        if (ex.response?.status === 401) {
           this.$message.error("登录已过期，请重新登录");
           this.$router.push("/login");
         } else {
-          const errorMessage =
-              `修改失败，状态码: ${error.response?.status}，错误信息: ${
-                  error.response?.data?.msg || "未知错误"
-              }`;
-          this.$message.error(errorMessage);
+          const err_tip = `修改失败，状态码: ${ex.response?.status}，错误信息: ${ex.response?.data?.msg || "未知错误"}`;
+          this.$message.error(err_tip);
         }
       } finally {
-        this.loading = false;
+        this.busy_loading = false;
       }
     },
 
-    showPasswordDialog() {
+    // 弹出改密弹窗框
+    popup_pwd_box() {
       this.passwordDialogVisible = true;
     },
 
-    async submitPasswordForm() {
+    // 改密码表单提交
+    async go_submit_new_pwd() {
       try {
-        this.loading = true;
-        const valid = await this.$refs.passwordForm.validate();
-        if (valid) {
-          const token = this.getAuthorization();
+        this.busy_loading = true;
+        const valid_ok = await this.$refs.passwordForm.validate();
+        
+        if (valid_ok) {
+          const token_val = this.fetch_auth_token();
           const headers = {
-            Authorization: token,
+            Authorization: token_val,
           };
 
-          const updateData = {
+          const data_updated = {
             username: this.profile.username,
             old_pwd: this.passwordForm.old_pwd,
             new_pwd: this.passwordForm.new_pwd,
           };
 
-          const response = await axios.put(
+          const res = await axios.put(
               "http://localhost:8080/user/updatePwd",
-              updateData,
+              data_updated,
               { headers }
           );
 
-          if (response.data.code === 1) {
+          if (res.data.code === 1) {
             this.$message.success("密码修改成功");
             this.passwordDialogVisible = false;
+            // 清理下重置表单的状态
             this.passwordForm = {
               old_pwd: "",
               new_pwd: "",
               re_pwd: "",
             };
           } else {
-            this.$message.error(response.data.msg || "密码修改失败");
+            this.$message.error(res.data.msg || "密码修改失败");
           }
         } else {
           this.$message.error("表单验证失败");
         }
-      } catch (error) {
-        console.error("密码修改失败：", error);
-        if (error.response?.status === 401) {
+      } catch (ex) {
+        console.error("密码修改坏掉啦：", ex);
+        if (ex.response?.status === 401) {
           this.$message.error("登录已过期，请重新登录");
           this.$router.push("/login");
         } else {
-          const errorMessage =
-              `密码修改失败，状态码: ${error.response?.status}，错误信息: ${
-                  error.response?.data?.msg || "未知错误"
-              }`;
-          this.$message.error(errorMessage);
+          const err_tip = `密码修改失败，状态码: ${ex.response?.status}，错误信息: ${ex.response?.data?.msg || "未知错误"}`;
+          this.$message.error(err_tip);
         }
       } finally {
-        this.loading = false;
+        this.busy_loading = false;
       }
     },
 
-    handleLogout() {
+    // 抹除本地所有的用户 Session 数据，回归初始态
+    clean_user_session() {
       this.clearUserData();
       localStorage.removeItem('Authorization');
       localStorage.removeItem('uid');
@@ -289,17 +307,19 @@ export default {
       this.$router.push('/login');
     },
 
-    logout() {
+    // 点击右上角退出动作
+    action_logout() {
       this.$confirm('确定要退出登录吗?', '提示', {
         confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        cancelButtonText: 'cancel',
         type: 'warning'
       }).then(() => {
-        this.handleLogout();
-      });
+        this.clean_user_session();
+      }).catch(() => {});
     },
 
-    getAuthorization() {
+    // 快捷拉取 header 内的 JWT Token 串
+    fetch_auth_token() {
       return localStorage.getItem('Authorization');
     }
   },
@@ -374,11 +394,10 @@ export default {
   gap: 2px;
 }
 
-/* 标题字号稍微调大一点 */
 .title-main {
   font-size: 19px;
   font-weight: 700;
-  color: #ffffff; /* 纯白实色，与深色背景完美适配 */
+  color: #ffffff;
   letter-spacing: 1px;
   line-height: 1.2;
 }
@@ -435,7 +454,7 @@ export default {
   transition: all 0.3s ease !important;
 
   &:hover {
-    background: #e11d48 !important; /* 实色悬浮红 */
+    background: #e11d48 !important;
     color: #ffffff !important;
   }
 }

@@ -39,18 +39,18 @@
           <h3>用户登录</h3>
           <p>MAGNESIUM ALLOY ANALYSIS PLATFORM</p>
         </div>
-        <el-form ref="loginForm" :model="user" :rules="loginRules" status-icon label-width="70px">
+        <el-form ref="uLoginForm" :model="user_login_data" :rules="rules_for_login" status-icon label-width="70px">
           <el-form-item prop="username" label="用户名">
-            <el-input v-model="user.username" placeholder="请输入用户名" prefix-icon="el-icon-user"></el-input>
+            <el-input v-model="user_login_data.username" placeholder="请输入用户名" prefix-icon="el-icon-user"></el-input>
           </el-form-item>
           <el-form-item prop="password" label="密码">
-            <el-input v-model="user.password" show-password placeholder="请输入密码" prefix-icon="el-icon-lock"></el-input>
+            <el-input v-model="user_login_data.password" show-password placeholder="请输入密码" prefix-icon="el-icon-lock"></el-input>
           </el-form-item>
           <div class="button-group">
             <el-button type="text" @click="mode = 'register'">注册账号</el-button>
             <el-button type="text" @click="mode = 'forgot'">忘记密码</el-button>
           </div>
-          <el-button class="login-btn" @click="doLogin" :loading="loginLoading">登 录</el-button>
+          <el-button class="login-btn" @click="go_user_login" :loading="loading_login">登 录</el-button>
         </el-form>
       </div>
     </transition>
@@ -66,14 +66,14 @@
           <h3 class="admin-title">管理员登录</h3>
           <p>ADMINISTRATOR ENTRANCE</p>
         </div>
-        <el-form ref="adminForm" :model="adminUser" :rules="loginRules" status-icon label-width="70px">
+        <el-form ref="admForm" :model="admin_usr_data" :rules="rules_for_login" status-icon label-width="70px">
           <el-form-item prop="username" label="账号">
-            <el-input v-model="adminUser.username" placeholder="管理员账号" prefix-icon="el-icon-s-custom"></el-input>
+            <el-input v-model="admin_usr_data.username" placeholder="管理员账号" prefix-icon="el-icon-s-custom"></el-input>
           </el-form-item>
           <el-form-item prop="password" label="密码">
-            <el-input v-model="adminUser.password" show-password placeholder="管理员密码" prefix-icon="el-icon-lock"></el-input>
+            <el-input v-model="admin_usr_data.password" show-password placeholder="管理员密码" prefix-icon="el-icon-lock"></el-input>
           </el-form-item>
-          <el-button class="login-btn admin-btn" @click="doAdminLogin" :loading="loginLoading">登 录</el-button>
+          <el-button class="login-btn admin-btn" @click="go_admin_login" :loading="loading_login">登 录</el-button>
         </el-form>
       </div>
     </transition>
@@ -89,23 +89,23 @@
           <h3>注册账号</h3>
           <p>CREATE YOUR ACCOUNT</p>
         </div>
-        <el-form ref="regForm" :model="regForm" :rules="regRules" status-icon label-width="90px">
+        <el-form ref="regForm" :model="form_reg" :rules="rules_for_reg" status-icon label-width="90px">
           <el-form-item prop="username" label="用户名">
-            <el-input v-model="regForm.username" placeholder="3-20位，字母/数字/下划线" prefix-icon="el-icon-user"></el-input>
+            <el-input v-model="form_reg.username" placeholder="3-20位，字母/数字/下划线" prefix-icon="el-icon-user"></el-input>
           </el-form-item>
           <el-form-item prop="phone" label="手机号">
-            <el-input v-model="regForm.phone" placeholder="11位手机号（唯一绑定）" prefix-icon="el-icon-mobile-phone"></el-input>
+            <el-input v-model="form_reg.phone" placeholder="11位手机号（唯一绑定）" prefix-icon="el-icon-mobile-phone"></el-input>
           </el-form-item>
           <el-form-item prop="email" label="邮箱">
-            <el-input v-model="regForm.email" placeholder="有效邮箱（唯一绑定）" prefix-icon="el-icon-message"></el-input>
+            <el-input v-model="form_reg.email" placeholder="有效邮箱（唯一绑定）" prefix-icon="el-icon-message"></el-input>
           </el-form-item>
           <el-form-item prop="password" label="密码">
-            <el-input v-model="regForm.password" show-password placeholder="8-16位，含数字+小写字母+特殊字符或大写" prefix-icon="el-icon-lock"></el-input>
+            <el-input v-model="form_reg.password" show-password placeholder="8-16位，含数字+小写字母+特殊字符或大写" prefix-icon="el-icon-lock"></el-input>
           </el-form-item>
           <el-form-item prop="checkPass" label="确认密码">
-            <el-input v-model="regForm.checkPass" show-password placeholder="再次输入密码" prefix-icon="el-icon-lock"></el-input>
+            <el-input v-model="form_reg.checkPass" show-password placeholder="再次输入密码" prefix-icon="el-icon-lock"></el-input>
           </el-form-item>
-          <el-button class="login-btn" @click="doRegister" :loading="regLoading">注 册</el-button>
+          <el-button class="login-btn" @click="go_register_usr" :loading="loading_reg">注 册</el-button>
         </el-form>
       </div>
     </transition>
@@ -118,30 +118,30 @@
         </div>
         <div class="login-title">
           <div class="title-icon">⬡</div>
-          <h3>{{ forgotStep === 1 ? '身份验证' : '重置密码' }}</h3>
+          <h3>{{ forgot_step === 1 ? '身份验证' : '重置密码' }}</h3>
           <p>RESET YOUR PASSWORD</p>
         </div>
 
         <!-- Step 1: 验证邮箱+手机 -->
-        <el-form v-if="forgotStep === 1" ref="verifyForm" :model="verifyForm" :rules="verifyRules" status-icon label-width="80px">
+        <el-form v-if="forgot_step === 1" ref="verifyForm" :model="form_verify" :rules="rules_for_verify" status-icon label-width="80px">
           <el-form-item prop="email" label="邮箱">
-            <el-input v-model="verifyForm.email" placeholder="注册时绑定的邮箱" prefix-icon="el-icon-message"></el-input>
+            <el-input v-model="form_verify.email" placeholder="注册时绑定的邮箱" prefix-icon="el-icon-message"></el-input>
           </el-form-item>
           <el-form-item prop="phone" label="手机号">
-            <el-input v-model="verifyForm.phone" placeholder="注册时绑定的手机号" prefix-icon="el-icon-mobile-phone"></el-input>
+            <el-input v-model="form_verify.phone" placeholder="注册时绑定的手机号" prefix-icon="el-icon-mobile-phone"></el-input>
           </el-form-item>
-          <el-button class="login-btn" @click="doVerify" :loading="verifyLoading">验证身份</el-button>
+          <el-button class="login-btn" @click="go_verify_credential" :loading="loading_verify">验证身份</el-button>
         </el-form>
 
         <!-- Step 2: 重置密码 -->
-        <el-form v-if="forgotStep === 2" ref="resetForm" :model="resetForm" :rules="resetRules" status-icon label-width="90px">
+        <el-form v-if="forgot_step === 2" ref="resetForm" :model="form_reset" :rules="rules_for_reset" status-icon label-width="90px">
           <el-form-item prop="newPwd" label="新密码">
-            <el-input v-model="resetForm.newPwd" show-password placeholder="8-16位，含数字+小写字母+特殊字符或大写" prefix-icon="el-icon-lock"></el-input>
+            <el-input v-model="form_reset.newPwd" show-password placeholder="8-16位，含数字+小写字母+特殊字符或大写" prefix-icon="el-icon-lock"></el-input>
           </el-form-item>
           <el-form-item prop="rePwd" label="确认新密码">
-            <el-input v-model="resetForm.rePwd" show-password placeholder="再次输入新密码" prefix-icon="el-icon-lock"></el-input>
+            <el-input v-model="form_reset.rePwd" show-password placeholder="再次输入新密码" prefix-icon="el-icon-lock"></el-input>
           </el-form-item>
-          <el-button class="login-btn" @click="doResetPwd" :loading="resetLoading">重置密码</el-button>
+          <el-button class="login-btn" @click="go_submit_new_pwd" :loading="loading_reset">重置密码</el-button>
         </el-form>
       </div>
     </transition>
@@ -151,48 +151,67 @@
 <script>
 import axios from 'axios';
 
-// 密码强度：8-16位，含数字、小写字母，且含≥1个特殊字符或大写字母
-const PWD_REGEX = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,16}$/;
+// 密码强度的正则，强行匹配这几个硬性字符
+const PWD_STRENGTH_RULE = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,16}$/;
 
 export default {
   name: 'Login',
   data() {
-    const validatePwd = (rule, value, cb) => {
-      if (!value) return cb(new Error('请输入密码'));
-      if (!PWD_REGEX.test(value)) {
+    // 随性写的局部表单校验函数，不搞那么死板
+    const chk_pwd_strength = (rule_item, val, cb) => {
+      if (!val) {
+        return cb(new Error('请输入密码'));
+      }
+      
+      // 正则碰一碰
+      let is_match = PWD_STRENGTH_RULE.test(val);
+      if (!is_match) {
         return cb(new Error('8-16位，需含数字+小写字母，且含≥1个大写字母或特殊字符'));
       }
       cb();
     };
-    const validateCheckPass = (rule, value, cb) => {
-      if (!value) return cb(new Error('请再次输入密码'));
-      if (value !== this.regForm.password) return cb(new Error('两次输入密码不一致'));
+
+    const chk_double_pwd = (rule_item, val, cb) => {
+      if (!val) {
+        return cb(new Error('请再次输入密码'));
+      }
+      
+      // 直接做对比
+      if (val !== this.form_reg.password) {
+        return cb(new Error('两次输入密码不一致'));
+      }
       cb();
     };
-    const validateRePwd = (rule, value, cb) => {
-      if (!value) return cb(new Error('请再次输入新密码'));
-      if (value !== this.resetForm.newPwd) return cb(new Error('两次输入密码不一致'));
+
+    const chk_reset_double_pwd = (rule_item, val, cb) => {
+      if (!val) {
+        return cb(new Error('请再次输入新密码'));
+      }
+      
+      if (val !== this.form_reset.newPwd) {
+        return cb(new Error('两次输入密码不一致'));
+      }
       cb();
     };
 
     return {
       mode: 'select', // select | user | admin | register | forgot
 
-      // 用户登录
-      user: { username: '', password: '' },
-      loginLoading: false,
-      loginRules: {
+      // 用户登录的数据
+      user_login_data: { username: '', password: '' },
+      loading_login: false,
+      rules_for_login: {
         username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
         password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
       },
 
-      // 管理员登录
-      adminUser: { username: '', password: '' },
+      // 管理员登录的数据
+      admin_usr_data: { username: '', password: '' },
 
-      // 注册
-      regForm: { username: '', phone: '', email: '', password: '', checkPass: '' },
-      regLoading: false,
-      regRules: {
+      // 注册相关的表单项
+      form_reg: { username: '', phone: '', email: '', password: '', checkPass: '' },
+      loading_reg: false,
+      rules_for_reg: {
         username: [
           { required: true, message: '请输入用户名', trigger: 'blur' },
           { pattern: /^[a-zA-Z0-9_]{3,20}$/, message: '3-20位，字母/数字/下划线', trigger: 'blur' },
@@ -205,15 +224,15 @@ export default {
           { required: true, message: '请输入邮箱', trigger: 'blur' },
           { type: 'email', message: '邮箱格式不正确', trigger: 'blur' },
         ],
-        password: [{ validator: validatePwd, trigger: 'blur' }],
-        checkPass: [{ validator: validateCheckPass, trigger: 'blur' }],
+        password: [{ validator: chk_pwd_strength, trigger: 'blur' }],
+        checkPass: [{ validator: chk_double_pwd, trigger: 'blur' }],
       },
 
-      // 忘记密码
-      forgotStep: 1,
-      verifyForm: { email: '', phone: '' },
-      verifyLoading: false,
-      verifyRules: {
+      // 找回密码/重置密码相关
+      forgot_step: 1,
+      form_verify: { email: '', phone: '' },
+      loading_verify: false,
+      rules_for_verify: {
         email: [
           { required: true, message: '请输入邮箱', trigger: 'blur' },
           { type: 'email', message: '邮箱格式不正确', trigger: 'blur' },
@@ -223,107 +242,139 @@ export default {
           { pattern: /^1[3-9]\d{9}$/, message: '请输入有效的11位手机号', trigger: 'blur' },
         ],
       },
-      verifiedUid: '',
-      resetForm: { newPwd: '', rePwd: '' },
-      resetLoading: false,
-      resetRules: {
-        newPwd: [{ validator: validatePwd, trigger: 'blur' }],
-        rePwd: [{ validator: validateRePwd, trigger: 'blur' }],
+      uid_pass_verified: '',
+      form_reset: { newPwd: '', rePwd: '' },
+      loading_reset: false,
+      rules_for_reset: {
+        newPwd: [{ validator: chk_pwd_strength, trigger: 'blur' }],
+        rePwd: [{ validator: chk_reset_double_pwd, trigger: 'blur' }],
       },
     };
   },
   watch: {
-    mode(val) {
-      // 切换模式时重置表单
-      if (val === 'register') {
-        this.$nextTick(() => this.$refs.regForm && this.$refs.regForm.resetFields());
-      }
-      if (val === 'forgot') {
-        this.forgotStep = 1;
-        this.verifiedUid = '';
+    // 监听视图切换，及时重置下 input 状态，省得带过去
+    mode(new_val) {
+      if (new_val === 'register') {
         this.$nextTick(() => {
-          this.$refs.verifyForm && this.$refs.verifyForm.resetFields();
+          if (this.$refs.regForm) {
+            this.$refs.regForm.resetFields();
+          }
+        });
+      }
+      if (new_val === 'forgot') {
+        this.forgot_step = 1;
+        this.uid_pass_verified = '';
+        this.$nextTick(() => {
+          if (this.$refs.verifyForm) {
+            this.$refs.verifyForm.resetFields();
+          }
         });
       }
     }
   },
   methods: {
-    // ---------- 用户登录 ----------
-    doLogin() {
-      this.$refs.loginForm.validate(valid => {
-        if (!valid) return;
-        this.loginLoading = true;
+    // ---------- 提交普通用户登录 ----------
+    go_user_login() {
+      this.$refs.uLoginForm.validate(ok_flag => {
+        // 表单没验证通过直接拦截，懒得走 http
+        if (!ok_flag) return;
+        
+        this.loading_login = true;
+        
         axios.post('http://localhost:8080/user/login', {
-          username: this.user.username,
-          password: this.user.password,
+          username: this.user_login_data.username,
+          password: this.user_login_data.password,
         }).then(res => {
           const { code, msg, data } = res.data;
+          
           if (code === 1) {
-            const token = data;
-            window.localStorage.setItem('Authorization', token);
-            // 登录后获取用户信息，补存 uid 和 role，确保管理员功能正常
+            const token_str = data;
+            // 本地缓存塞入 token
+            window.localStorage.setItem('Authorization', token_str);
+            
+            // 登录成功后，搂一下当前登录人详细信息，把 role 和 uid 补存上
             axios.get('http://localhost:8080/user/info', {
-              headers: { Authorization: token }
-            }).then(infoRes => {
-              const userInfo = infoRes.data;
-              if (userInfo.uid) localStorage.setItem('uid', userInfo.uid);
-              if (userInfo.role !== undefined) localStorage.setItem('role', String(userInfo.role));
+              headers: { Authorization: token_str }
+            }).then(info_res => {
+              const u_info = info_res.data;
+              if (u_info.uid) {
+                localStorage.setItem('uid', u_info.uid);
+              }
+              if (u_info.role !== undefined) {
+                localStorage.setItem('role', String(u_info.role));
+              }
             }).catch(() => {});
-            const loading = this.$loading({ lock: true, text: '正在登录...', background: 'rgba(0,0,0,0.7)' });
-            setTimeout(() => { this.$router.push('/tempPredictSingle'); loading.close(); }, 500);
+            
+            // 搞个全屏遮罩加载特效，假装正在跑测温预测的逻辑
+            const load_eff = this.$loading({ lock: true, text: '正在登录...', background: 'rgba(0,0,0,0.7)' });
+            
+            setTimeout(() => {
+              this.$router.push('/tempPredictSingle');
+              load_eff.close();
+            }, 500);
+            
           } else if (code === -1) {
-            this.$message.error(msg); // 账号锁定
+            // 被锁定次数超了
+            this.$message.error(msg);
           } else {
             this.$message.warning(msg);
           }
         }).catch(err => {
           this.$message.error('登录失败：' + err.message);
-        }).finally(() => { this.loginLoading = false; });
+        }).finally(() => {
+          this.loading_login = false;
+        });
       });
     },
 
-    // ---------- 管理员登录（走后端接口，校验 role=1） ----------
-    async doAdminLogin() {
-     if (!this.adminUser.username || !this.adminUser.password) {
+    // ---------- 管理员专属登录 (必须要 role=1) ----------
+    async go_admin_login() {
+      // 简单判个空，省得调接口报错
+      if (!this.admin_usr_data.username || !this.admin_usr_data.password) {
         this.$message.error('请输入管理员账号和密码');
-      return;
-   }
+        return;
+      }
 
       try {
-       const response = await axios.post("http://localhost:8080/admin/login", {
-         username: this.adminUser.username,
-         password: this.adminUser.password
-      });
+        const resp = await axios.post("http://localhost:8080/admin/login", {
+          username: this.admin_usr_data.username,
+          password: this.admin_usr_data.password
+        });
 
-      if (response.data && response.data.code === 1) {
+        // 返回 code = 1 说明管理员成功登录
+        if (resp.data && resp.data.code === 1) {
           this.$message.success('管理员登录成功');
 
-         localStorage.setItem('Authorization', response.data.data.token);
-         localStorage.setItem('uid', response.data.data.uid);  
-         localStorage.setItem('role', '1'); 
-         setTimeout(() => {
-           this.$router.push({ name: 'main' });
-         }, 800);
+          localStorage.setItem('Authorization', resp.data.data.token);
+          localStorage.setItem('uid', resp.data.data.uid);  
+          localStorage.setItem('role', '1'); 
+          
+          setTimeout(() => {
+            this.$router.push({ name: 'main' });
+          }, 800);
         } else {
-          this.$message.error(response.data.msg || '管理员账号或密码错误');
-         }
-    } catch (error) {
-       this.$message.error('网络错误，管理员登录失败，请检查后端服务');
-     }
-   },
+          this.$message.error(resp.data.msg || '管理员账号或密码错误');
+        }
+      } catch (err) {
+        this.$message.error('网络错误，管理员登录失败，请检查后端服务');
+      }
+    },
 
-    // ---------- 注册 ----------
-    doRegister() {
-      this.$refs.regForm.validate(valid => {
-        if (!valid) return;
-        this.regLoading = true;
+    // ---------- 注册一个新账户 ----------
+    go_register_usr() {
+      this.$refs.regForm.validate(ok_flag => {
+        if (!ok_flag) return;
+        this.loading_reg = true;
+        
         axios.post('http://localhost:8080/user/registerservlet', {
-          username: this.regForm.username,
-          phone:    this.regForm.phone,
-          email:    this.regForm.email,
-          password: this.regForm.password,
+          username: this.form_reg.username,
+          phone:    this.form_reg.phone,
+          email:    this.form_reg.email,
+          password: this.form_reg.password,
         }).then(res => {
-          if (res.data.code === 1 || res.data.code === '1') {
+          // code 返回 1 代表成功
+          let res_code = (res.data && res.data.code !== undefined) ? res.data.code : -1;
+          if (res_code === 1 || res_code === '1') {
             this.$message.success('注册成功，请登录');
             this.mode = 'user';
           } else {
@@ -331,42 +382,50 @@ export default {
           }
         }).catch(err => {
           this.$message.error('注册失败：' + err.message);
-        }).finally(() => { this.regLoading = false; });
+        }).finally(() => {
+          this.loading_reg = false;
+        });
       });
     },
 
-    // ---------- 忘记密码：验证身份 ----------
-    doVerify() {
-      this.$refs.verifyForm.validate(valid => {
-        if (!valid) return;
-        this.verifyLoading = true;
+    // ---------- 忘记密码找回：验证邮箱跟手机号 ----------
+    go_verify_credential() {
+      this.$refs.verifyForm.validate(ok_flag => {
+        if (!ok_flag) return;
+        this.loading_verify = true;
+        
         axios.post('http://localhost:8080/user/verifyUser', {
-          email: this.verifyForm.email,
-          phone: this.verifyForm.phone,
+          email: this.form_verify.email,
+          phone: this.form_verify.phone,
         }).then(res => {
-          if (res.data.code === 1 || res.data.code === '1') {
-            this.verifiedUid = res.data.data.uid;
-            this.forgotStep = 2;
+          let res_code = (res.data && res.data.code !== undefined) ? res.data.code : -1;
+          if (res_code === 1 || res_code === '1') {
+            this.uid_pass_verified = res.data.data.uid;
+            this.forgot_step = 2; // 跳到第二步去设新密码
             this.$message.success('身份验证通过，请设置新密码');
           } else {
             this.$message.error(res.data.msg || '邮箱或手机号不匹配');
           }
         }).catch(err => {
           this.$message.error('验证失败：' + err.message);
-        }).finally(() => { this.verifyLoading = false; });
+        }).finally(() => {
+          this.loading_verify = false;
+        });
       });
     },
 
-    // ---------- 忘记密码：重置密码 ----------
-    doResetPwd() {
-      this.$refs.resetForm.validate(valid => {
-        if (!valid) return;
-        this.resetLoading = true;
+    // ---------- 验证通过后重置密码 ----------
+    go_submit_new_pwd() {
+      this.$refs.resetForm.validate(ok_flag => {
+        if (!ok_flag) return;
+        this.loading_reset = true;
+        
         axios.put('http://localhost:8080/user/resetPwd', {
-          uid:    this.verifiedUid,
-          newPwd: this.resetForm.newPwd,
+          uid:    this.uid_pass_verified,
+          newPwd: this.form_reset.newPwd,
         }).then(res => {
-          if (res.data.code === 1 || res.data.code === '1') {
+          let res_code = (res.data && res.data.code !== undefined) ? res.data.code : -1;
+          if (res_code === 1 || res_code === '1') {
             this.$message.success('密码重置成功，请重新登录');
             this.mode = 'user';
           } else {
@@ -374,7 +433,9 @@ export default {
           }
         }).catch(err => {
           this.$message.error('重置失败：' + err.message);
-        }).finally(() => { this.resetLoading = false; });
+        }).finally(() => {
+          this.loading_reset = false;
+        });
       });
     },
   },

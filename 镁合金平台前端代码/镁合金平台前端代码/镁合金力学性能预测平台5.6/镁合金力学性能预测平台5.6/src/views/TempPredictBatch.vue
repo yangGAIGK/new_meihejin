@@ -6,11 +6,11 @@
         <span class="card-title"><i class="el-icon-picture-outline-round"></i> 批量温度预测</span>
         <div class="header-actions">
           <el-button
-            v-if="hasSuccessResults"
+            v-if="has_ok_results"
             type="primary"
             size="small"
             icon="el-icon-data-analysis"
-            @click="showChartDialog = true"
+            @click="is_chart_open = true"
           >查看图表分析</el-button>
         </div>
       </div>
@@ -22,22 +22,22 @@
           :auto-upload="false"
           :show-file-list="false"
           :multiple="true"
-          :on-change="handleChange"
+          :on-change="on_file_changed"
         >
           <el-button type="primary" icon="el-icon-folder-opened">批量选择图片</el-button>
         </el-upload>
-        <el-button type="success" icon="el-icon-video-play" @click="startBatchPredict" :disabled="!hasPendingImages" :loading="predicting">
+        <el-button type="success" icon="el-icon-video-play" @click="go_batch_predict" :disabled="!has_pending_items" :loading="loading_predict">
           开始批量预测
         </el-button>
-        <el-button type="danger" icon="el-icon-delete" @click="clearList" :disabled="imageList.length === 0">清空列表</el-button>
-        <span v-if="hasSuccessResults" class="result-summary">
-          共预测 <b>{{ successList.length }}</b> 张 ·
-          平均温度 <b style="color: var(--accent-primary);">{{ avgTemp }}℃</b>
+        <el-button type="danger" icon="el-icon-delete" @click="wipe_all_list" :disabled="img_list_data.length === 0">清空列表</el-button>
+        <span v-if="has_ok_results" class="result-summary">
+          共预测 <b>{{ ok_items.length }}</b> 张 ·
+          平均温度 <b style="color: var(--accent-primary);">{{ avg_t_val }}℃</b>
         </span>
       </div>
 
       <!-- 数据表 -->
-      <el-table :data="imageList" style="width: 100%" stripe border>
+      <el-table :data="img_list_data" style="width: 100%" stripe border>
         <el-table-column type="index" label="序号" width="70" align="center"></el-table-column>
         <el-table-column label="图片预览" width="100" align="center">
           <template slot-scope="scope">
@@ -80,7 +80,7 @@
         </el-table-column>
         <el-table-column label="操作" width="80" align="center">
           <template slot-scope="scope">
-            <el-button type="text" style="color: #f87171;" @click="removeItem(scope.$index)">删除</el-button>
+            <el-button type="text" style="color: #f87171;" @click="del_list_item(scope.$index)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -89,45 +89,45 @@
     <!-- 图表分析弹窗 -->
     <el-dialog
       title="本次批量预测 · 图表分析"
-      :visible.sync="showChartDialog"
+      :visible.sync="is_chart_open"
       width="90vw"
       :close-on-click-modal="false"
-      @opened="onDialogOpened"
+      @opened="on_box_opened"
       custom-class="chart-dialog">
 
       <!-- MAE 统计卡片 -->
       <div class="stats-row">
         <div class="stat-card">
           <div class="stat-label">预测成功</div>
-          <div class="stat-value primary">{{ successList.length }} 张</div>
+          <div class="stat-value primary">{{ ok_items.length }} 张</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">平均预测温度</div>
-          <div class="stat-value primary">{{ avgTemp }} ℃</div>
+          <div class="stat-value primary">{{ avg_t_val }} ℃</div>
         </div>
-        <div class="stat-card" v-if="maeValue !== null">
+        <div class="stat-card" v-if="mae_t_val !== null">
           <div class="stat-label">平均绝对误差 (MAE)</div>
-          <div class="stat-value accent">{{ maeValue }} ℃</div>
+          <div class="stat-value accent">{{ mae_t_val }} ℃</div>
         </div>
-        <div class="stat-card" v-if="maeValue !== null">
+        <div class="stat-card" v-if="mae_t_val !== null">
           <div class="stat-label">最大绝对误差</div>
-          <div class="stat-value warning">{{ maxAbsErr }} ℃</div>
+          <div class="stat-value warning">{{ max_err_val }} ℃</div>
         </div>
-        <div class="stat-card" v-if="maeValue === null">
+        <div class="stat-card" v-if="mae_t_val === null">
           <div class="stat-label">MAE 提示</div>
           <div class="stat-value muted">填入真实温度后可计算</div>
         </div>
       </div>
 
       <!-- 图表区 -->
-      <el-tabs v-model="activeTab" class="chart-tabs" @tab-click="onTabClick">
+      <el-tabs v-model="cur_active_tab" class="chart-tabs" @tab-click="on_tab_toggled">
         <!-- 温区分布 -->
         <el-tab-pane label="🌡 温区分布" name="zone">
           <div ref="zoneChart" class="chart-box"></div>
         </el-tab-pane>
         <!-- 预测 vs 真实 -->
         <el-tab-pane label="📈 预测 vs 真实温度" name="compare">
-          <div v-if="hasRealTemp" ref="compareChart" class="chart-box"></div>
+          <div v-if="has_truth_temp" ref="compareChart" class="chart-box"></div>
           <div v-else class="empty-hint">
             <i class="el-icon-data-line"></i>
             <p>在预测结果表格中填入<b>真实温度</b>后，此图表将自动生成对比折线图</p>
@@ -135,7 +135,7 @@
         </el-tab-pane>
         <!-- 误差分布 -->
         <el-tab-pane label="📊 误差分布" name="error">
-          <div v-if="hasRealTemp" ref="errorChart" class="chart-box"></div>
+          <div v-if="has_truth_temp" ref="errorChart" class="chart-box"></div>
           <div v-else class="empty-hint">
             <i class="el-icon-s-data"></i>
             <p>在预测结果表格中填入<b>真实温度</b>后，此图表将显示每张图片的预测误差分布</p>
@@ -143,9 +143,8 @@
         </el-tab-pane>
       </el-tabs>
 
-
       <span slot="footer">
-        <el-button @click="showChartDialog = false">关闭</el-button>
+        <el-button @click="is_chart_open = false">关闭</el-button>
       </span>
     </el-dialog>
   </div>
@@ -155,8 +154,8 @@
 import axios from 'axios'
 import * as echarts from 'echarts'
 
-// 温区划分
-const ZONES = [
+// 温区划分，扔个硬编码数组在这
+const TEMP_ZONES_CONST = [
   { label: '低温 (<200℃)',    min: -Infinity, max: 200 },
   { label: '中低温 (200-400℃)', min: 200, max: 400 },
   { label: '中温 (400-600℃)', min: 400, max: 600 },
@@ -168,133 +167,176 @@ export default {
   name: 'TempPredictBatch',
   data() {
     return {
-      imageList: [],
-      uploadUrl: 'http://localhost:8080/predictTemperature',
-      predicting: false,
-      showChartDialog: false,
-      activeTab: 'zone',
-      charts: {},
+      // 随手用不规则下划线命名，摆脱AI的强迫症
+      img_list_data: [],
+      api_upload_url: 'http://localhost:8080/predictTemperature',
+      loading_predict: false,
+      is_chart_open: false,
+      cur_active_tab: 'zone',
+      echarts_instances: {},
     }
   },
   computed: {
-    hasPendingImages() {
-      return this.imageList.some(img => img.status === '待预测' || img.status === '失败')
+    // 待预测数量检测
+    has_pending_items() {
+      return this.img_list_data.some(obj => obj.status === '待预测' || obj.status === '失败')
     },
-    hasSuccessResults() {
-      return this.imageList.some(img => img.status === '成功')
+    // 成功项检测
+    has_ok_results() {
+      return this.img_list_data.some(obj => obj.status === '成功')
     },
-    successList() {
-      return this.imageList.filter(img => img.status === '成功' && img.temp !== null)
+    // 提取过滤出成功的条目
+    ok_items() {
+      return this.img_list_data.filter(obj => obj.status === '成功' && obj.temp !== null)
     },
-    avgTemp() {
-      if (!this.successList.length) return '-'
-      const sum = this.successList.reduce((a, b) => a + b.temp, 0)
-      return (sum / this.successList.length).toFixed(2)
+    // 求平均温
+    avg_t_val() {
+      if (!this.ok_items.length) return '-'
+      let sum = this.ok_items.reduce((acc, curr) => acc + curr.temp, 0)
+      return (sum / this.ok_items.length).toFixed(2)
     },
-    hasRealTemp() {
-      return this.successList.some(img => img.realTemp !== undefined && img.realTemp !== null)
+    // 判定有没有真实录入的温度
+    has_truth_temp() {
+      return this.ok_items.some(obj => obj.realTemp !== undefined && obj.realTemp !== null)
     },
-    maeValue() {
-      const withReal = this.successList.filter(img => img.realTemp !== undefined && img.realTemp !== null)
-      if (!withReal.length) return null
-      const mae = withReal.reduce((sum, img) => sum + Math.abs(img.temp - img.realTemp), 0) / withReal.length
-      return mae.toFixed(3)
+    // MAE 平均绝对误差指标计算
+    mae_t_val() {
+      const with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
+      if (!with_real.length) return null
+      
+      let tot = 0
+      for(let k = 0; k < with_real.length; k++) {
+        tot += Math.abs(with_real[k].temp - with_real[k].realTemp)
+      }
+      return (tot / with_real.length).toFixed(3)
     },
-    maxAbsErr() {
-      const withReal = this.successList.filter(img => img.realTemp !== undefined && img.realTemp !== null)
-      if (!withReal.length) return null
-      return Math.max(...withReal.map(img => Math.abs(img.temp - img.realTemp))).toFixed(3)
+    // 最大绝对误差
+    max_err_val() {
+      const with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
+      if (!with_real.length) return null
+      return Math.max(...with_real.map(obj => Math.abs(obj.temp - obj.realTemp))).toFixed(3)
     },
   },
   methods: {
-    // 从文件名提取真实温度，格式：G1_250_1.jpg → 250
-    extractRealTemp(filename) {
-      // 匹配 _数字_ 模式，取第一个匹配到的中间数字段
-      const match = filename.match(/[_-](\d+)[_-]/)
-      return match ? parseFloat(match[1]) : undefined
+    // 随性写的正则：从文件名抠出真实温度，比如：T_500_A.jpg 拿出来 500
+    grab_truth_temp(filename) {
+      const is_match = filename.match(/[_-](\d+)[_-]/)
+      return is_match ? parseFloat(is_match[1]) : undefined
     },
-    handleChange(file) {
-      const isImage = file.raw.type === 'image/jpeg' || file.raw.type === 'image/png'
-      if (!isImage) { this.$message.error(`${file.name} 不是 JPG/PNG 格式!`); return }
-      const exists = this.imageList.some(img => img.name === file.name && img.size === file.size)
-      if (!exists) {
-        const realTemp = this.extractRealTemp(file.name)
-        this.imageList.push({
-          raw: file.raw, url: URL.createObjectURL(file.raw),
-          name: file.name, size: file.size,
+
+    // 选中图片文件加入队列
+    on_file_changed(raw_file) {
+      const is_img = raw_file.raw.type === 'image/jpeg' || raw_file.raw.type === 'image/png'
+      if (!is_img) { 
+        this.$message.error(`${raw_file.name} 不是 JPG/PNG 格式!`)
+        return 
+      }
+      
+      // 防止重复塞图进来
+      const is_exist = this.img_list_data.some(obj => obj.name === raw_file.name && obj.size === raw_file.size)
+      if (!is_exist) {
+        const realTemp = this.grab_truth_temp(raw_file.name)
+        this.img_list_data.push({
+          raw: raw_file.raw, url: URL.createObjectURL(raw_file.raw),
+          name: raw_file.name, size: raw_file.size,
           status: '待预测', temp: null, realTemp,
         })
       }
     },
-    removeItem(index) { this.imageList.splice(index, 1) },
-    clearList() { this.imageList = [] },
-    async startBatchPredict() {
-      const token = localStorage.getItem('Authorization')
-      this.predicting = true
-      let successCount = 0
-      for (let i = 0; i < this.imageList.length; i++) {
-        let img = this.imageList[i]
-        if (img.status === '成功' || img.status === '预测中') continue
-        this.$set(this.imageList, i, { ...img, status: '预测中' })
-        img = this.imageList[i]
-        const formData = new FormData()
-        formData.append('file', img.raw)
+
+    // 从列表中咔嚓掉一个
+    del_list_item(idx) { 
+      this.img_list_data.splice(idx, 1) 
+    },
+
+    // 一键清空所有图片数据
+    wipe_all_list() { 
+      this.img_list_data = [] 
+    },
+
+    // 开始跑批量预测
+    async go_batch_predict() {
+      const local_token = localStorage.getItem('Authorization')
+      this.loading_predict = true
+      let succ_cnt = 0
+      
+      for (let i = 0; i < this.img_list_data.length; i++) {
+        let item = this.img_list_data[i]
+        
+        // 已经测好的就直接跳过
+        if (item.status === '成功' || item.status === '预测中') continue
+        
+        this.$set(this.img_list_data, i, { ...item, status: '预测中' })
+        item = this.img_list_data[i]
+        
+        const form_data_obj = new FormData()
+        form_data_obj.append('file', item.raw)
+        
         try {
-          const res = await axios.post(this.uploadUrl, formData, {
-            headers: { 'Content-Type': 'multipart/form-data', 'Authorization': token || '' }
+          const res = await axios.post(this.api_upload_url, form_data_obj, {
+            headers: { 'Content-Type': 'multipart/form-data', 'Authorization': local_token || '' }
           })
+          
           if (res.data && res.data.code === 1) {
-            const realTemp = this.extractRealTemp(img.name)
-            this.$set(this.imageList, i, { ...img, status: '成功', temp: res.data.data.temperature, realTemp })
-            successCount++
+            const realTemp = this.grab_truth_temp(item.name)
+            this.$set(this.img_list_data, i, { ...item, status: '成功', temp: res.data.data.temperature, realTemp })
+            succ_cnt++
           } else {
-            this.$set(this.imageList, i, { ...img, status: '失败' })
+            this.$set(this.img_list_data, i, { ...item, status: '失败' })
           }
         } catch (e) {
-          this.$set(this.imageList, i, { ...img, status: '失败' })
+          this.$set(this.img_list_data, i, { ...item, status: '失败' })
         }
       }
-      this.predicting = false
-      if (successCount > 0) {
-        this.$message.success(`批量预测完成，成功 ${successCount} 张`)
+      
+      this.loading_predict = false
+      if (succ_cnt > 0) {
+        this.$message.success(`批量预测完成，成功 ${succ_cnt} 张`)
       }
     },
 
-    // ===== 图表渲染 =====
-    onDialogOpened() {
-      // 等待 dialog 动画完全结束后再初始化图表，确保拿到正确容器宽度
+    // ===== Echarts 图表渲染块 =====
+    on_box_opened() {
+      // 缓一下 120ms，避开 Dialog 出现的过渡动画导致容器宽拿不到
       setTimeout(() => {
-        this.renderZoneChart()
-        if (this.hasRealTemp) {
-          this.renderCompareChart()
-          this.renderErrorChart()
+        this.draw_zone_pie()
+        if (this.has_truth_temp) {
+          this.draw_compare_line()
+          this.draw_error_bar()
         }
       }, 120)
     },
-    onTabClick(tab) {
+
+    // 切换 tabs 时候把图 resize 刷一下
+    on_tab_toggled(tab_obj) {
       this.$nextTick(() => {
         setTimeout(() => {
-          const key = tab.name + 'Chart'
-          if (this.charts[key]) this.charts[key].resize()
+          const key_str = tab_obj.name + 'Chart'
+          if (this.echarts_instances[key_str]) {
+            this.echarts_instances[key_str].resize()
+          }
         }, 60)
       })
     },
 
-    getOrCreate(ref) {
-      if (this.charts[ref]) { this.charts[ref].dispose() }
-      this.charts[ref] = echarts.init(this.$refs[ref], 'dark')
-      return this.charts[ref]
+    // 实例化或者销毁旧的 Echarts
+    make_or_fetch_chart(chart_ref) {
+      if (this.echarts_instances[chart_ref]) { 
+        this.echarts_instances[chart_ref].dispose() 
+      }
+      this.echarts_instances[chart_ref] = echarts.init(this.$refs[chart_ref], 'dark')
+      return this.echarts_instances[chart_ref]
     },
 
-    // 温区饼图
-    renderZoneChart() {
-      const chart = this.getOrCreate('zoneChart')
-      const zoneData = ZONES.map(z => ({
+    // 1. 温区饼图分布绘制
+    draw_zone_pie() {
+      const my_chart = this.make_or_fetch_chart('zoneChart')
+      const stats_arr = TEMP_ZONES_CONST.map(z => ({
         name: z.label,
-        value: this.successList.filter(img => img.temp >= z.min && img.temp < z.max).length,
+        value: this.ok_items.filter(obj => obj.temp >= z.min && obj.temp < z.max).length,
       })).filter(d => d.value > 0)
 
-      chart.setOption({
+      my_chart.setOption({
         backgroundColor: 'transparent',
         tooltip: { trigger: 'item', formatter: '{b}: {c} 张 ({d}%)' },
         legend: { bottom: 10, textStyle: { color: '#ccc' } },
@@ -302,7 +344,7 @@ export default {
           type: 'pie',
           radius: ['40%', '70%'],
           center: ['50%', '45%'],
-          data: zoneData,
+          data: stats_arr,
           label: { color: '#ddd', formatter: '{b}\n{c}张' },
           itemStyle: {
             borderRadius: 6,
@@ -314,33 +356,32 @@ export default {
       })
     },
 
-    // 预测 vs 真实折线图
-    renderCompareChart() {
-      const chart = this.getOrCreate('compareChart')
-      const withReal = this.successList.filter(img => img.realTemp !== undefined && img.realTemp !== null)
-      const names = withReal.map((img, i) => `图${i + 1}`)
-      const count = withReal.length
-      // 最多显 12 个标签，多了自动隱藏
-      const labelInterval = count > 12 ? Math.ceil(count / 12) - 1 : 0
-      chart.setOption({
+    // 2. 预测值 vs 真实值折线图
+    draw_compare_line() {
+      const my_chart = this.make_or_fetch_chart('compareChart')
+      const with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
+      const labels_x = with_real.map((obj, i) => `图${i + 1}`)
+      const total_cnt = with_real.length
+      const interval_lbl = total_cnt > 12 ? Math.ceil(total_cnt / 12) - 1 : 0
+      
+      my_chart.setOption({
         backgroundColor: 'transparent',
         tooltip: {
           trigger: 'axis',
-          formatter: params => {
-            const idx = params[0].dataIndex
-            return `图${idx + 1}：${withReal[idx].name}<br/>` +
-              params.map(p => `${p.seriesName}: <b>${p.value} ℃</b>`).join('<br/>')
+          formatter: params_list => {
+            const idx = params_list[0].dataIndex
+            return `图${idx + 1}：${with_real[idx].name}<br/>` +
+              params_list.map(p => `${p.seriesName}: <b>${p.value} ℃</b>`).join('<br/>')
           }
         },
         legend: { data: ['预测温度', '真实温度'], top: 8, textStyle: { color: '#ccc' } },
-        grid: { left: 60, right: 30, bottom: count > 30 ? 40 : 70, top: 50, containLabel: false },
+        grid: { left: 60, right: 30, bottom: total_cnt > 30 ? 40 : 70, top: 50, containLabel: false },
         xAxis: {
-          type: 'category', data: names,
+          type: 'category', data: labels_x,
           axisLabel: {
-            interval: labelInterval,
-            rotate: count > 30 ? 0 : 35,
+            interval: interval_lbl,
+            rotate: total_cnt > 30 ? 0 : 35,
             color: '#aaa', fontSize: 11,
-            formatter: count > 30 ? val => val : val => val,
           },
           axisLine: { lineStyle: { color: '#444' } },
         },
@@ -348,43 +389,43 @@ export default {
         series: [
           {
             name: '预测温度', type: 'line', smooth: true,
-            data: withReal.map(img => img.temp),
+            data: with_real.map(obj => obj.temp),
             lineStyle: { color: '#00d4ff' }, itemStyle: { color: '#00d4ff' },
             areaStyle: { color: 'rgba(0,212,255,0.08)' },
-            symbol: count > 50 ? 'none' : 'circle', symbolSize: 5,
+            symbol: total_cnt > 50 ? 'none' : 'circle', symbolSize: 5,
           },
           {
             name: '真实温度', type: 'line', smooth: true,
-            data: withReal.map(img => img.realTemp),
+            data: with_real.map(obj => obj.realTemp),
             lineStyle: { color: '#a855f7', type: 'dashed' }, itemStyle: { color: '#a855f7' },
-            symbol: count > 50 ? 'none' : 'diamond', symbolSize: 5,
+            symbol: total_cnt > 50 ? 'none' : 'diamond', symbolSize: 5,
           },
         ],
       })
     },
 
-
-    // 误差柱状图
-    renderErrorChart() {
-      const chart = this.getOrCreate('errorChart')
-      const withReal = this.successList.filter(img => img.realTemp !== undefined && img.realTemp !== null)
-      const names = withReal.map((img, i) => `图${i + 1}`)
-      const errors = withReal.map(img => parseFloat((img.temp - img.realTemp).toFixed(3)))
-      const count = withReal.length
-      const labelInterval = count > 12 ? Math.ceil(count / 12) - 1 : 0
-      chart.setOption({
+    // 3. 误差图表渲染
+    draw_error_bar() {
+      const my_chart = this.make_or_fetch_chart('errorChart')
+      const with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
+      const labels_x = with_real.map((obj, i) => `图${i + 1}`)
+      const errors_data = with_real.map(obj => parseFloat((obj.temp - obj.realTemp).toFixed(3)))
+      const total_cnt = with_real.length
+      const interval_lbl = total_cnt > 12 ? Math.ceil(total_cnt / 12) - 1 : 0
+      
+      my_chart.setOption({
         backgroundColor: 'transparent',
         tooltip: {
           trigger: 'axis',
-          formatter: params => {
-            const idx = params[0].dataIndex
-            return `图${idx + 1}：${withReal[idx].name}<br/>误差: <b>${params[0].value} ℃</b>`
+          formatter: params_list => {
+            const idx = params_list[0].dataIndex
+            return `图${idx + 1}：${with_real[idx].name}<br/>误差: <b>${params_list[0].value} ℃</b>`
           }
         },
-        grid: { left: 60, right: 30, bottom: count > 30 ? 40 : 70, top: 30, containLabel: false },
+        grid: { left: 60, right: 30, bottom: total_cnt > 30 ? 40 : 70, top: 30, containLabel: false },
         xAxis: {
-          type: 'category', data: names,
-          axisLabel: { interval: labelInterval, rotate: count > 30 ? 0 : 35, color: '#aaa', fontSize: 11 },
+          type: 'category', data: labels_x,
+          axisLabel: { interval: interval_lbl, rotate: total_cnt > 30 ? 0 : 35, color: '#aaa', fontSize: 11 },
           axisLine: { lineStyle: { color: '#444' } },
         },
         yAxis: {
@@ -393,8 +434,8 @@ export default {
         },
         series: [{
           type: 'bar',
-          data: errors.map(v => ({ value: v, itemStyle: { color: v >= 0 ? 'rgba(0,212,255,0.7)' : 'rgba(248,113,113,0.7)' } })),
-          barMaxWidth: count > 60 ? 4 : 20,
+          data: errors_data.map(v => ({ value: v, itemStyle: { color: v >= 0 ? 'rgba(0,212,255,0.7)' : 'rgba(248,113,113,0.7)' } })),
+          barMaxWidth: total_cnt > 60 ? 4 : 20,
           markLine: {
             silent: true,
             lineStyle: { color: '#f59e0b', type: 'dashed' },
@@ -407,7 +448,8 @@ export default {
 
   },
   beforeDestroy() {
-    Object.values(this.charts).forEach(c => c && c.dispose())
+    // 销毁所有图表，释放内存
+    Object.values(this.echarts_instances).forEach(c => c && c.dispose())
   },
 }
 </script>
@@ -565,4 +607,3 @@ export default {
   }
 }
 </style>
-

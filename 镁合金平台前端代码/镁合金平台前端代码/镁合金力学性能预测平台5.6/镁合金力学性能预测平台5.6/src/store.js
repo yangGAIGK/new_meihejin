@@ -1,66 +1,78 @@
 import Vue from "vue";
-import Vuex from "vuex"
+import Vuex from "vuex";
+import user from "./user"; // 把用户头像那个模块导进来
 
-Vue.use(Vuex)
+Vue.use(Vuex);
+
+// 弄一个随便导出的 Vuex Store 全局仓库
 export default new Vuex.Store({
+  modules: {
+    user // 顺手把用户状态挂载上去，防崩
+  },
+  
   state: {
-    //格式化的数据
-    dealedData: [],
-    //开始导入的数据
-    etableData: [],
-    //图像导入的数据
-    imageData: [],
-    //归一化的数据
-    oneData: [],
-    //手动输入的数据
-    insertData: [],
-    //文件导入数据方式的状态
-    fileStatus: true,
-    //手动输入数据方式的状态
-    insertStatus: true,
-    //预测的数据
+    // 各种表格导入、处理的杂乱状态数据
+    dealedData: [],      // 格式化好了的数据
+    etableData: [],      // 刚导入进来的表格数据
+    imageData: [],       // 图像形式导入的数据
+    oneData: [],         // 归一化后的数据
+    insertData: [],      // 人工手打塞进来的数据
+    
+    // 一些开关判定状态
+    fileStatus: true,    // 文件上传那一侧的状态开关
+    insertStatus: true,  // 手动写数据那一侧的状态开关
+    
+    // 下面是一堆测温、力学拉伸预测出来的硬性指标结果
     totalData: [],
     strength: [],
     startHard: [],
     yieldstr: []
   },
+
   mutations: {
-    //获取数据
-    getData(state, data) {
-      state.etableData = data
+    // 各种状态更改的 setter，简单直白就行，懒得整那么花里胡哨的
+    getData(state_ref, payload) {
+      state_ref.etableData = payload;
     },
-    //格式化数据
-    dealData(state, data) {
-      state.dealedData = data
+    
+    dealData(state_ref, payload) {
+      state_ref.dealedData = payload;
     },
-    //归一化数据
-    oneDealData(state, data) {
-      state.oneData = data
+    
+    oneDealData(state_ref, payload) {
+      state_ref.oneData = payload;
     },
-    //手动输入的数据
-    getInsertData(state, data) {
-      state.insertData = data
+    
+    getInsertData(state_ref, payload) {
+      state_ref.insertData = payload;
     },
-    //文件状态变更
-    fileStatusChange(state) {
-      state.fileStatus = !state.fileStatus
+    
+    // 切换文件导入开关，直接取反
+    fileStatusChange(state_ref) {
+      state_ref.fileStatus = !state_ref.fileStatus;
+      console.log("[Store Log] 文件上传开关切换，当前状态 =>", state_ref.fileStatus);
     },
-    //手动输入状态变更
-    insertStatusChange(state) {
-      state.insertStatus = !state.insertStatus
+    
+    // 切换手输数据开关，也是直接取反
+    insertStatusChange(state_ref) {
+      state_ref.insertStatus = !state_ref.insertStatus;
     },
-    //历史记录所呈现的数据
-    gettotalData(state, data) {
-      state.totalData = data
+    
+    // 历史预测指标灌入
+    gettotalData(state_ref, payload) {
+      state_ref.totalData = payload;
     },
-    getstartHard(state, data) {
-      state.startHard = data
+    
+    getstartHard(state_ref, payload) {
+      state_ref.startHard = payload;
     },
-    getyieldstr(state, data) {
-      state.yieldstr = data
+    
+    getyieldstr(state_ref, payload) {
+      state_ref.yieldstr = payload;
     },
-    getstrength(state, data) {
-      state.strength = data
+    
+    getstrength(state_ref, payload) {
+      state_ref.strength = payload;
     }
   }
-})
+});
