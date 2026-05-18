@@ -8,7 +8,7 @@ from scipy.io import loadmat
 bp3 = Blueprint('app3', __name__)
 CORS(bp3)
 
-# ====================== 辅助函数 ======================
+# --- 辅助函数 ======================
 def fun(x, inputnum, hiddennum, outputnum, inputn, outputn):
     """
     计算适应度值
@@ -37,7 +37,7 @@ def fun(x, inputnum, hiddennum, outputnum, inputn, outputn):
     error = np.linalg.norm(output_layer_output - outputn.T)
     return error
 
-# ====================== PSO 优化 BP 神经网络 ======================
+# --- PSO 优化 BP 神经网络 ======================
 def pso_bp_predict(model_parameters, user_input):
     """
     PSO 优化 BP 神经网络
@@ -138,7 +138,7 @@ def pso_bp_predict(model_parameters, user_input):
     }
 
     for i, input_data in enumerate(user_input):
-        result = {
+        res = {
             "aveLength": input_data['aveLength'],
             "groupFactor": groupFactor,
             "hardness": pre[i, 0],  # 对应 pre(:, 1)
@@ -152,11 +152,11 @@ def pso_bp_predict(model_parameters, user_input):
             "topValue": topValue,
             "yield_strength": pre[i, 2]  # 对应 pre(:, 3)
         }
-        response['data'].append(result)
+        response['data'].append(res)
 
     return response
 
-# ====================== API 接口 ======================
+# --- API 接口 ======================
 @bp3.route('/psobppredict', methods=['POST'])
 def psobppredict():
     """
@@ -168,7 +168,7 @@ def psobppredict():
         user_input = data['userInput']
 
         # 调用 PSO 优化
-        result = pso_bp_predict(model_parameters, user_input)
-        return jsonify(result)
+        res = pso_bp_predict(model_parameters, user_input)
+        return jsonify(res)
     except Exception as e:
         return jsonify({'code': 0, 'error': str(e)}), 400

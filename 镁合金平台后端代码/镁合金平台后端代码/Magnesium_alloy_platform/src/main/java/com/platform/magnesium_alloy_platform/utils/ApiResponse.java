@@ -9,7 +9,6 @@ public class ApiResponse {
         this.message = message;
     }
 
-    // Getters and Setters
     public int getCode() {
         return code;
     }

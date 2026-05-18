@@ -110,24 +110,24 @@ export default {
     // 获取所有图像表记录
     async fetchImageRecords() {
       try {
-        const token = localStorage.getItem('Authorization');
-        const response = await axios.post('http://localhost:8080/imageQuery', {
+let token = localStorage.getItem('Authorization');
+let res = await axios.post('http://localhost:8080/imageQuery', {
           page: this.imageCurrentPage,
           pageSize: this.imagePageSize,
         }, {
           headers: token ? { 'Authorization': `Bearer ${token}` } : {}
         });
 
-        if (response.data.code === 1 && response.data.data) {
-          this.imageRecords = response.data.data.rows || [];
-          this.imageTotal = response.data.data.total || 0;
+        if (res.data.code === 1 && res.data.data) {
+          this.imageRecords = res.data.data.rows || [];
+          this.imageTotal = res.data.data.total || 0;
           return true;
         } else {
-          console.warn('图像记录返回失败:', response.data.msg);
+          console.warn('图像记录返回失败:', res.data.msg);
           return false;
         }
-      } catch (error) {
-        console.error('获取图像记录失败:', error);
+      } catch (err) {
+        console.err('获取图像记录失败:', err);
         return false;
       }
     },
@@ -136,33 +136,32 @@ export default {
       this.loading = true;
       try {
         // 先获取所有的imageRecords
-        const ok = await this.fetchImageRecords();
+let ok = await this.fetchImageRecords();
         if (!ok || this.imageRecords.length === 0) {
           this.$message.info('暂无裂纹图像数据，请先上传图像进行裂纹识别');
           this.loading = false;
           return;
         }
-
-        const token = localStorage.getItem('Authorization');
+let token = localStorage.getItem('Authorization');
         // 循环调用crackQuery，获取所有裂纹信息
         let allCracks = [];
         for (const imageRecord of this.imageRecords) {
           try {
-            const imageUrl = imageRecord.ImageUrl || imageRecord.imageUrl;
+let imageUrl = imageRecord.ImageUrl || imageRecord.imageUrl;
             if (!imageUrl) continue;
-            const response = await axios.post('http://localhost:8080/crackQuery', {
+let res = await axios.post('http://localhost:8080/crackQuery', {
               ImageUrl: imageUrl,
             }, {
               headers: token ? { 'Authorization': `Bearer ${token}` } : {}
             });
 
-            if (response.data.code === 1 && response.data.data && response.data.data.rows) {
-              allCracks = allCracks.concat(response.data.data.rows);
+            if (res.data.code === 1 && res.data.data && res.data.data.rows) {
+              allCracks = allCracks.concat(res.data.data.rows);
             } else {
-              console.warn(`获取 ${imageUrl} 的裂纹信息失败: ${response.data.msg}`);
+              console.warn(`获取 ${imageUrl} 的裂纹信息失败: ${res.data.msg}`);
             }
-          } catch (error) {
-            console.error(`单张裂纹查询失败，跳过:`, error);
+          } catch (err) {
+            console.err(`单张裂纹查询失败，跳过:`, err);
           }
         }
 
@@ -172,9 +171,9 @@ export default {
         } else {
           this.initCharts();
         }
-      } catch (error) {
-        console.error('获取裂纹数据异常:', error);
-        this.$message.error('请求异常，请检查后端连接');
+      } catch (err) {
+        console.err('获取裂纹数据异常:', err);
+        this.$message.err('请求异常，请检查后端连接');
       } finally {
         this.loading = false;
       }
@@ -190,11 +189,11 @@ export default {
 
     // 概览图表 (饼图+柱状图组合)
     initOverviewChart() {
-      const chartDom = this.$refs.overviewChart;
+let chartDom = this.$refs.overviewChart;
       this.overviewChart = echarts.init(chartDom);
 
       // 按尺寸分类统计
-      const sizeCategories = {
+let sizeCategories = {
         small: this.crackRecords.filter(d => d.CrackLength < 10).length,
         medium: this.crackRecords.filter(
             d => d.CrackLength >= 10 && d.CrackLength < 30
@@ -203,17 +202,15 @@ export default {
       };
 
       // 按宽度分类统计
-      const widthCategories = {
+let widthCategories = {
         narrow: this.crackRecords.filter(d => d.CrackWidth < 0.5).length,
         normal: this.crackRecords.filter(
             d => d.CrackWidth >= 0.5 && d.CrackWidth < 1.0
         ).length,
         wide: this.crackRecords.filter(d => d.CrackWidth >= 1.0).length,
       };
-
-      const chartColor = ['#00d4ff', '#7c3aed', '#f43f5e', '#fbbf24'];
-
-      const option = {
+let chartColor = ['#00d4ff', '#7c3aed', '#f43f5e', '#fbbf24'];
+let option = {
         tooltip: {
           trigger: 'item',
         },
@@ -292,14 +289,13 @@ export default {
 
     // 尺寸分布图表
     initSizeChart() {
-      const chartDom = this.$refs.sizeChart;
+let chartDom = this.$refs.sizeChart;
       this.sizeChart = echarts.init(chartDom);
 
       // 取前10条数据展示
-      const displayData = this.crackRecords.slice(0, 10);
-      const crackIds = displayData.map((_, index) => `裂纹${index + 1}`);
-
-      const option = {
+let displayData = this.crackRecords.slice(0, 10);
+let crackIds = displayData.map((_, index) => `裂纹${index + 1}`);
+let option = {
         tooltip: {
           trigger: 'axis',
           axisPointer: {
@@ -347,19 +343,18 @@ export default {
 
     // 位置分布图表
     initPositionChart() {
-      const chartDom = this.$refs.positionChart;
+let chartDom = this.$refs.positionChart;
       this.positionChart = echarts.init(chartDom);
 
       // 解析坐标数据 (假设CrackStart格式为"(x,y)")
-      const positionData = this.crackRecords.map(item => {
-        const coords = item.CrackStart.replace(/[()]/g, '').split(',');
+let positionData = this.crackRecords.map(item => {
+let coords = item.CrackStart.replace(/[()]/g, '').split(',');
         return {
           value: [parseFloat(coords[0]), parseFloat(coords[1]), item.CrackArea],
           name: `面积:${item.CrackArea}mm²`,
         };
       });
-
-      const option = {
+let option = {
         tooltip: {
           formatter: function (params) {
             return `位置: (${params.value[0]}, ${params.value[1]})<br>面积: ${params.value[2]}mm²`;
@@ -386,7 +381,7 @@ export default {
             itemStyle: {
               color: function (params) {
                 // 根据面积大小设置不同颜色
-                const area = params.value[2];
+let area = params.value[2];
                 if (area > 200) return '#c23531';
                 if (area > 100) return '#2f4554';
                 return '#61a0a8';

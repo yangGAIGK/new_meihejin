@@ -93,11 +93,11 @@ export default {
     // 监听选图动作
     on_file_changed(raw_file) {
       // 随手写个校验后缀名的逻辑
-      const is_img_file = raw_file.raw.type === 'image/jpeg' || raw_file.raw.type === 'image/png';
+let is_img_file = raw_file.raw.type === 'image/jpeg' || raw_file.raw.type === 'image/png';
       
       // 不符合直接弹窗，拦下来
       if (!is_img_file) {
-        this.$message.error('只能选择 JPG/PNG 格式图片!');
+        this.$message.err('只能选择 JPG/PNG 格式图片!');
         return;
       }
       
@@ -121,13 +121,13 @@ export default {
       this.$refs.cropper_comp.getCropBlob((blob_data) => {
         
         // 随手起个默认名防空
-        const final_file_name = this.raw_file_name || 'crop_img.png';
-        const form_data_obj = new FormData();
+let final_file_name = this.raw_file_name || 'crop_img.png';
+let form_data_obj = new FormData();
         
         form_data_obj.append('file', blob_data, final_file_name);
         
         // 获取本地缓存里的 token，丢到请求头里去
-        const storage_token = localStorage.getItem('Authorization');
+let storage_token = localStorage.getItem('Authorization');
         
         // 发送 axios 请求后端测温接口
         axios.post(this.api_post_url, form_data_obj, {
@@ -144,11 +144,11 @@ export default {
             this.$message.success('预测成功');
           } else {
             let error_msg_str = res.data.msg || '预测失败';
-            this.$message.error(error_msg_str);
+            this.$message.err(error_msg_str);
           }
         }).catch(err => {
-          console.error('测温接口请求翻车了: ', err);
-          this.$message.error('预测请求失败，请检查网络或后端');
+          console.err('测温接口请求翻车了: ', err);
+          this.$message.err('预测请求失败，请检查网络或后端');
         });
       });
     }

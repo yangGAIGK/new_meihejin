@@ -48,7 +48,7 @@ export default {
   },
   mounted() {
     // 页面加载时从 sessionStorage 获取之前存储的数据
-    const storedData = sessionStorage.getItem('fileUploadData');
+let storedData = sessionStorage.getItem('fileUploadData');
     if (storedData) {
       this.tableData = JSON.parse(storedData); // 将存储的 JSON 字符串解析为数组
       this.visual = true; // 如果有数据，显示表格
@@ -70,21 +70,21 @@ export default {
       this.$message.warning("超出文件上传数量限制");
     },
     beforeUpload(file) {
-      const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+let isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
           file.type === 'application/vnd.ms-excel';
       if (!isExcel) {
-        this.$message.error('只能上传 Excel 文件 (.xlsx 或 .xls)');
+        this.$message.err('只能上传 Excel 文件 (.xlsx 或 .xls)');
       }
       return isExcel;
     },
     parseFile(file) {
-      const reader = new FileReader();
+let reader = new FileReader();
       reader.onload = (e) => {
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, {type: 'array'});
-        const sheetName = workbook.SheetNames[0]; // 获取第一个工作表
-        const sheet = workbook.Sheets[sheetName];
-        const rows = XLSX.utils.sheet_to_json(sheet, {header: 1}); // 将工作表转换为 JSON 数组
+let data = new Uint8Array(e.target.result);
+let workbook = XLSX.read(data, {type: 'array'});
+let sheetName = workbook.SheetNames[0]; // 获取第一个工作表
+let sheet = workbook.Sheets[sheetName];
+let rows = XLSX.utils.sheet_to_json(sheet, {header: 1}); // 将工作表转换为 JSON 数组
 
         // 清空现有数据
         this.tableData = [];
@@ -191,4 +191,4 @@ export default {
 /deep/ .el-empty__description p { color: var(--text-muted) !important; }
 /deep/ .el-upload-list__item { color: var(--text-primary) !important; }
 /deep/ .el-upload-list__item:hover { background: rgba(0,212,255,0.05) !important; }
-</style>
+</style>

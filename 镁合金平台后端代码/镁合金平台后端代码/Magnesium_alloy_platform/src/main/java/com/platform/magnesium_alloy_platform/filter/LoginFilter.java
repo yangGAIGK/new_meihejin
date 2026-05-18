@@ -33,9 +33,9 @@ public class LoginFilter implements Filter {
         if (!(StringUtils.hasLength(token))){
             log.info("令牌token不存在");
             //将错误信息转换为JSON格式并返回给前端
-            Result result = Result.error("NOT_LOGIN");
+            Result res = Result.error("NOT_LOGIN");
             //把Result对象转换为JSON格式字符串 (fastjson是阿里巴巴提供的用于实现对象和json的转换工具类)
-            String json = JSONObject.toJSONString(result);
+            String json = JSONObject.toJSONString(res);
             resp.setContentType("application/json;charset=utf-8");
             resp.getWriter().write(json);
             return;
@@ -46,9 +46,9 @@ public class LoginFilter implements Filter {
         } catch (Exception e) {
             log.info("令牌token解析失败");
             //将错误信息转换为JSON格式并返回给前端
-            Result result = Result.error("NOT_LOGIN");
+            Result res = Result.error("NOT_LOGIN");
             //把Result对象转换为JSON格式字符串 (fastjson是阿里巴巴提供的用于实现对象和json的转换工具类)
-            String json = JSONObject.toJSONString(result);
+            String json = JSONObject.toJSONString(res);
             resp.setContentType("application/json;cahrset=utf-8");
             resp.getWriter().write(json);
             return;

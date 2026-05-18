@@ -52,15 +52,15 @@ export default {
 
     // 拦截校验文件大小和后缀
     chk_raw_file(raw_file) {
-      const is_img = raw_file.type === 'image/jpeg' || raw_file.type === 'image/png';
-      const is_under_size = raw_file.size / 1024 / 1024 < 2;
+let is_img = raw_file.type === 'image/jpeg' || raw_file.type === 'image/png';
+let is_under_size = raw_file.size / 1024 / 1024 < 2;
 
       if (!is_img) {
-        this.$message.error('上传图片只能是 JPG/PNG 格式!');
+        this.$message.err('上传图片只能是 JPG/PNG 格式!');
       }
       
       if (!is_under_size) {
-        this.$message.error('上传图片大小不能超过 2MB!');
+        this.$message.err('上传图片大小不能超过 2MB!');
       }
       
       return is_img && is_under_size;
@@ -68,12 +68,12 @@ export default {
 
     // 人工拼装 formData 上传
     async go_push_file(up_params) {
-      const form_data_obj = new FormData();
+let form_data_obj = new FormData();
       form_data_obj.append('file', up_params.file);
       
       try {
-        const local_token = localStorage.getItem('Authorization');
-        const res = await axios.post(this.api_post_url, form_data_obj, {
+let local_token = localStorage.getItem('Authorization');
+let res = await axios.post(this.api_post_url, form_data_obj, {
           headers: {
             'Content-Type': 'multipart/form-data',
             'Authorization': local_token || ''
@@ -87,12 +87,12 @@ export default {
           this.$message.success('预测成功');
           up_params.onSuccess(res.data, up_params.file);
         } else {
-          this.$message.error(res.data.msg || '预测失败');
+          this.$message.err(res.data.msg || '预测失败');
           up_params.onError(new Error(res.data.msg));
         }
       } catch (ex) {
-        console.error("测温请求炸裂:", ex);
-        this.$message.error('预测请求失败，请检查网络或后端');
+        console.err("测温请求炸裂:", ex);
+        this.$message.err('预测请求失败，请检查网络或后端');
         up_params.onError(ex);
       }
     }

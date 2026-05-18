@@ -155,19 +155,19 @@ export default {
     // 获取图像表记录
     async fetchImageRecords() {
       try {
-        const response = await axios.post('http://localhost:8080/imageQuery', {
+let res = await axios.post('http://localhost:8080/imageQuery', {
           page: this.imageCurrentPage,
           pageSize: this.imagePageSize,
         });
 
-        if (response.data.code === 1) {
-          this.imageRecords = response.data.data.rows;
+        if (res.data.code === 1) {
+          this.imageRecords = res.data.data.rows;
         } else {
-          this.$message.error(response.data.msg || '获取图像记录失败');
+          this.$message.err(res.data.msg || '获取图像记录失败');
         }
-      } catch (error) {
-        console.error('获取图像记录失败:', error);
-        this.$message.error('获取图像记录失败，请稍后重试');
+      } catch (err) {
+        console.err('获取图像记录失败:', err);
+        this.$message.err('获取图像记录失败，请稍后重试');
       }
     },
 
@@ -183,19 +183,19 @@ export default {
 
       // 获取裂纹信息
       try {
-        const response = await axios.post('http://localhost:8080/crackQuery', {
+let res = await axios.post('http://localhost:8080/crackQuery', {
           ImageUrl: row.ImageUrl,
         });
 
-        if (response.data.code === 1) {
-          this.crackRecords = response.data.data.rows;
+        if (res.data.code === 1) {
+          this.crackRecords = res.data.data.rows;
         } else {
-          this.$message.error(response.data.msg || '获取裂纹信息失败');
+          this.$message.err(res.data.msg || '获取裂纹信息失败');
           this.crackRecords = []; // 清空裂纹信息
         }
-      } catch (error) {
-        console.error('获取裂纹信息失败:', error);
-        this.$message.error('获取裂纹信息失败，请稍后重试');
+      } catch (err) {
+        console.err('获取裂纹信息失败:', err);
+        this.$message.err('获取裂纹信息失败，请稍后重试');
         this.crackRecords = []; // 清空裂纹信息
       }
     },
@@ -207,8 +207,8 @@ export default {
       }
       try {
         return format(new Date(isoString), 'yyyy-MM-dd HH:mm:ss'); // 使用 date-fns 格式化
-      } catch (error) {
-        console.error('日期格式化失败:', error);
+      } catch (err) {
+        console.err('日期格式化失败:', err);
         return 'Invalid Date'; // 或者返回其他错误提示
       }
     },
@@ -231,22 +231,22 @@ export default {
         type: 'warning',
       })
           .then(async () => {
-            const imageUrls = this.multipleSelection.map(item => item.ImageUrl);
+let imageUrls = this.multipleSelection.map(item => item.ImageUrl);
             try {
               // 使用 DELETE 请求，并将 ImageUrls 作为查询参数传递
-              const response = await axios.delete(`http://localhost:8080/deleteCrack?${Qs.stringify({ ImageUrls: imageUrls }, { arrayFormat: 'repeat' })}`);
+let res = await axios.delete(`http://localhost:8080/deleteCrack?${Qs.stringify({ ImageUrls: imageUrls }, { arrayFormat: 'repeat' })}`);
 
-              if (response.data.code === 1) {
+              if (res.data.code === 1) {
                 this.$message.success('删除成功');
                 // 重新获取图像记录
                 await this.fetchImageRecords();
                 this.showSelection = false; //隐藏多选框
               } else {
-                this.$message.error(response.data.msg || '删除失败');
+                this.$message.err(res.data.msg || '删除失败');
               }
-            } catch (error) {
-              console.error('删除失败:', error);
-              this.$message.error('删除失败，请稍后重试');
+            } catch (err) {
+              console.err('删除失败:', err);
+              this.$message.err('删除失败，请稍后重试');
             }
           })
           .catch(() => {

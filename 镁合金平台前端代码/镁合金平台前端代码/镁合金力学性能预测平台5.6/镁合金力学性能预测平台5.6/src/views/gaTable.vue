@@ -43,8 +43,8 @@
     <!-- 分页器 -->
     <el-pagination
         v-if="total > 0"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
+        @size-change="changeSize"
+        @current-change="changePage"
         :current-page="currentPage"
         :page-sizes="[10, 20, 50, 100]"
         :page-size="pageSize"
@@ -73,15 +73,15 @@ export default {
     async fetchHistoryData() {
       this.loading = true;
       try {
-        const token = localStorage.getItem("Authorization"); // 获取 token
+let token = localStorage.getItem("Authorization"); // 获取 token
         if (!token) {
-          this.$message.error("请先登录");
+          this.$message.err("请先登录");
           this.loading = false;
           return;
         }
 
         // 发送请求，获取历史记录，确保 Authorization 头包含 token
-        const response = await axios.post(
+let res = await axios.post(
             "http://localhost:8080/GArecords", // 修改为 GA 记录的 API URL
             {
               page: this.currentPage,
@@ -95,33 +95,33 @@ export default {
         );
 
         // 打印响应数据，确认数据格式
-        console.log('Response data:', response.data);
+        console.log('Response data:', res.data);
 
-        if (response.data.code === 1) {
-          this.table = response.data.data.records || []; // 将 records 赋值给表格数据
-          this.total = response.data.data.total || 0; // 获取数据总条数
+        if (res.data.code === 1) {
+          this.table = res.data.data.records || []; // 将 records 赋值给表格数据
+          this.total = res.data.data.total || 0; // 获取数据总条数
           this.visual = true; // 成功加载数据后显示表格
         } else {
-          this.$message.error(response.data.msg || "获取历史记录失败");
+          this.$message.err(res.data.msg || "获取历史记录失败");
           this.table = [];
           this.total = 0;
           this.visual = false; // 如果没有数据，隐藏表格
         }
-      } catch (error) {
-        console.error("获取历史记录失败：", error);
-        this.$message.error("网络错误，请稍后再试");
+      } catch (err) {
+        console.err("获取历史记录失败：", err);
+        this.$message.err("网络错误，请稍后再试");
         this.visual = false;
       } finally {
         this.loading = false;
       }
     },
 
-    handleSizeChange(newSize) {
+    changeSize(newSize) {
       this.pageSize = newSize;
       this.fetchHistoryData(); // 切换每页显示条数时重新加载数据
     },
 
-    handleCurrentChange(newPage) {
+    changePage(newPage) {
       this.currentPage = newPage;
       this.fetchHistoryData(); // 切换页码时重新加载数据
     },
@@ -129,7 +129,7 @@ export default {
     // 删除记录
     async deleteRecord(id) {
       try {
-        const confirmDelete = await this.$confirm(
+let confirmDelete = await this.$confirm(
             "确定要删除该记录吗？",
             "提示",
             {
@@ -140,19 +140,19 @@ export default {
         );
 
         if (confirmDelete) {
-          const response = await axios.post("http://localhost:8080/GArecords", {
+let res = await axios.post("http://localhost:8080/GArecords", {
             action: "delete",
             id: id,
           });
 
-          if (response.data.code === 1) {
+          if (res.data.code === 1) {
             this.$message.success("删除成功");
             this.fetchHistoryData(); // 删除后刷新数据
           } else {
-            this.$message.error(response.data.msg || "删除失败");
+            this.$message.err(res.data.msg || "删除失败");
           }
         }
-      } catch (error) {
+      } catch (err) {
         this.$message.info("已取消删除");
       }
     },

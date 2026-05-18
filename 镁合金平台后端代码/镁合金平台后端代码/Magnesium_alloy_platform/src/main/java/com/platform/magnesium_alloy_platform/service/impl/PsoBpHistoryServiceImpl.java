@@ -19,7 +19,8 @@ public class PsoBpHistoryServiceImpl implements PsoBpHistoryService {
     private PsoBpHistoryMapper psobpHistoryMapper;  // 修改为 psobpHistoryMapper
 
     @Override
-    public void addHistory(PsoBpHistory psoBpHistory) {  // 使用 PsoBpHistory
+    public void addHistory(PsoBpHistory psoBpHistory) {
+          // 使用 PsoBpHistory
         psoBpHistory.setCreateTime(LocalDateTime.now());
         psoBpHistory.setUpdateTime(LocalDateTime.now());
         psobpHistoryMapper.add(psoBpHistory); // 插入到 psobp_history 表

@@ -1,13 +1,13 @@
 <template>
-  <div class="history-hub">
+  <div class="history_wrap">
     <!-- 顶部标题栏 -->
-    <div class="hub-header">
-      <div class="hub-title">
+    <div class="top_box">
+      <div class="title_txt">
         <i class="el-icon-time"></i>
         <span>历史中心</span>
-        <span class="hub-subtitle">HISTORY HUB</span>
+        <span class="sub_txt">HISTORY HUB</span>
       </div>
-      <div class="hub-actions">
+      <div class="btn_group">
         <el-date-picker
           v-model="dateRange"
           type="daterange"
@@ -17,19 +17,19 @@
           value-format="yyyy-MM-dd"
           size="small"
           style="margin-right:10px;"
-          @change="onDateChange"
+          @change="dateChange"
         />
         <el-button size="small" type="primary" icon="el-icon-download" @click="exportExcel">导出 Excel</el-button>
       </div>
     </div>
 
     <!-- Tab 切换 -->
-    <div class="tab-bar">
+    <div class="tabs_div">
       <div
         v-for="tab in tabs"
         :key="tab.key"
         class="tab-item"
-        :class="{ active: activeTab === tab.key }"
+        :class="{ active: nowTab === tab.key }"
         @click="switchTab(tab.key)"
       >
         <i :class="tab.icon"></i>
@@ -39,19 +39,19 @@
     </div>
 
     <!-- 内容区 -->
-    <div class="hub-content" v-loading="loading">
+    <div class="main_content" v-loading="loading">
       <!-- 管理员 UID 过滤提示 -->
-      <div class="admin-badge-bar" v-if="isAdmin">
+      <div class="admin_tag" v-if="isAdmin">
         <el-tag type="danger" effect="dark" size="mini">管理员模式 · 显示所有用户数据</el-tag>
       </div>
 
       <!-- 空状态 -->
-      <div class="empty-block" v-if="!loading && currentRows.length === 0">
+      <div class="no_data_div" v-if="!loading && showList.length === 0">
         <el-empty description="暂无历史记录" />
       </div>
 
       <!-- ===== 性能预测 Tab ===== -->
-      <template v-if="activeTab === 'performance' && currentRows.length > 0">
+      <template v-if="nowTab === 'performance' && showList.length > 0">
         <div style="margin-bottom:12px;">
           <el-button size="mini" @click="showPerfExtra = !showPerfExtra">
             {{ showPerfExtra ? '隐藏参数详情' : '显示参数详情（BP专属）' }}
@@ -59,9 +59,9 @@
         </div>
         <el-table
           ref="perfTable"
-          :data="currentRows"
-          @selection-change="onSelectionChange"
-          class="hub-table"
+          :data="showList"
+          @selection-change="selectChange"
+          class="my_table"
           :header-cell-style="tableHeaderStyle"
         >
           <el-table-column type="selection" width="50" />
@@ -96,12 +96,12 @@
       </template>
 
       <!-- ===== 裂纹识别 Tab ===== -->
-      <template v-if="activeTab === 'crack' && currentRows.length > 0">
+      <template v-if="nowTab === 'crack' && showList.length > 0">
         <el-table
           ref="crackTable"
-          :data="currentRows"
-          @selection-change="onSelectionChange"
-          class="hub-table"
+          :data="showList"
+          @selection-change="selectChange"
+          class="my_table"
           :header-cell-style="tableHeaderStyle"
         >
           <el-table-column type="selection" width="50" />
@@ -135,12 +135,12 @@
       </template>
 
       <!-- ===== 温度预测 Tab ===== -->
-      <template v-if="activeTab === 'temperature' && currentRows.length > 0">
+      <template v-if="nowTab === 'temperature' && showList.length > 0">
         <el-table
           ref="tempTable"
-          :data="currentRows"
-          @selection-change="onSelectionChange"
-          class="hub-table"
+          :data="showList"
+          @selection-change="selectChange"
+          class="my_table"
           :header-cell-style="tableHeaderStyle"
         >
           <el-table-column type="selection" width="50" />
@@ -163,20 +163,20 @@
 
       <!-- 分页 -->
       <el-pagination
-        v-if="totalRows > 0"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
+        v-if="totalNum > 0"
+        @size-change="changeSize"
+        @current-change="changePage"
         :current-page="currentPage"
         :page-sizes="[10, 20, 50, 100]"
         :page-size="pageSize"
         layout="total, sizes, prev, pager, next, jumper"
-        :total="totalRows"
-        class="hub-pagination"
+        :total="totalNum"
+        class="page_div"
       />
     </div>
 
     <!-- 底部操作栏 -->
-    <div class="hub-footer" v-if="selectedRows.length > 0">
+    <div class="bottom_bar" v-if="selectedRows.length > 0">
       <span class="selected-tip">已选择 <b>{{ selectedRows.length }}</b> 条记录</span>
       <el-button type="danger" size="small" icon="el-icon-delete" @click="batchDelete">批量删除</el-button>
       <el-button size="small" @click="clearSelection">取消选择</el-button>
@@ -211,14 +211,13 @@
 <script>
 import axios from 'axios';
 import ExportJsonExcel from 'js-export-excel';
-
-const BASE = 'http://localhost:8080';
+let BASE = 'http://localhost:8080';
 
 export default {
   name: 'HistoryHub',
   data() {
     return {
-      activeTab: 'performance',
+      nowTab: 'performance',
       showPerfExtra: false,
       tabs: [
         { key: 'performance', label: '性能预测', icon: 'el-icon-s-data' },
@@ -258,14 +257,14 @@ export default {
   },
   computed: {
     currentData() {
-      const map = { performance: this.perfFiltered, crack: this.crackFiltered, temperature: this.tempFiltered };
-      return map[this.activeTab] || [];
+let map = { performance: this.perfFiltered, crack: this.crackFiltered, temperature: this.tempFiltered };
+      return map[this.nowTab] || [];
     },
-    currentRows() {
-      const start = (this.currentPage - 1) * this.pageSize;
+    showList() {
+let start = (this.currentPage - 1) * this.pageSize;
       return this.currentData.slice(start, start + this.pageSize);
     },
-    totalRows() {
+    totalNum() {
       return this.currentData.length;
     },
     tabCounts() {
@@ -281,11 +280,11 @@ export default {
   },
   methods: {
     getHeaders() {
-      const token = localStorage.getItem('Authorization');
+let token = localStorage.getItem('Authorization');
       return { Authorization: token ? `Bearer ${token}` : '' };
     },
 
-    // =========== 数据加载 ===========
+    
     async loadAll() {
       this.loading = true;
       await Promise.all([this.loadPerf(), this.loadCrack(), this.loadTemp()]);
@@ -295,14 +294,14 @@ export default {
 
     async loadPerf() {
       try {
-        const headers = this.getHeaders();
-        const payload  = { page: 1, pageSize: 10000 };
+let headers = this.getHeaders();
+let payload = { page: 1, pageSize: 10000 };
         const [bpRes, psoRes, psobpRes] = await Promise.allSettled([
           axios.post(`${BASE}/bphistory`,    payload, { headers }),
           axios.post(`${BASE}/psohistory`,   payload, { headers }),
           axios.post(`${BASE}/psobphistory`, payload, { headers }),
         ]);
-        const tag = (res, type) =>
+let tag = (res, type) =>
           res.status === 'fulfilled' && res.value.data.code === 1
             ? (res.value.data.data.records || []).map(r => ({ ...r, _type: type }))
             : [];
@@ -311,16 +310,16 @@ export default {
           ...tag(psoRes,   'PSO'),
           ...tag(psobpRes, 'PSO-BP'),
         ].sort((a, b) => new Date(b.createTime) - new Date(a.createTime));
-      } catch (e) { console.error('性能预测历史加载失败', e); }
+      } catch (e) { console.err('性能预测历史加载失败', e); }
     },
 
     async loadCrack() {
       try {
-        const res = await axios.post(`${BASE}/imageQuery`, { page: 1, pageSize: 10000 }, { headers: this.getHeaders() });
+let res = await axios.post(`${BASE}/imageQuery`, { page: 1, pageSize: 10000 }, { headers: this.getHeaders() });
         if (res.data.code === 1) {
-          const images = res.data.data.rows || [];
+let images = res.data.data.rows || [];
           // 批量查询每张图对应的裂纹数
-          const crackCounts = await Promise.allSettled(
+let crackCounts = await Promise.allSettled(
             images.map(img =>
               axios.post(`${BASE}/crackQuery`, { ImageUrl: img.ImageUrl }, { headers: this.getHeaders() })
             )
@@ -332,29 +331,29 @@ export default {
               : 0
           }));
         }
-      } catch (e) { console.error('裂纹识别历史加载失败', e); }
+      } catch (e) { console.err('裂纹识别历史加载失败', e); }
     },
 
     async loadTemp() {
       try {
-        const res = await axios.get(`${BASE}/tempHistory/list`, { headers: this.getHeaders() });
+let res = await axios.get(`${BASE}/tempHistory/list`, { headers: this.getHeaders() });
         if (res.data && res.data.code === 1) {
           this.tempData = res.data.data.map(item => ({
             ...item,
             time: item.time ? item.time.replace('T', ' ').substring(0, 19) : ''
           }));
         }
-      } catch (e) { console.error('温度预测历史加载失败', e); }
+      } catch (e) { console.err('温度预测历史加载失败', e); }
     },
 
-    // =========== 日期筛选 ===========
+    
     applyDateFilter() {
-      const filter = (list, timeKey) => {
+let filter = (list, timeKey) => {
         if (!this.dateRange || this.dateRange.length !== 2) return [...list];
-        const start = new Date(this.dateRange[0] + ' 00:00:00').getTime();
-        const end   = new Date(this.dateRange[1] + ' 23:59:59').getTime();
+let start = new Date(this.dateRange[0] + ' 00:00:00').getTime();
+let end = new Date(this.dateRange[1] + ' 23:59:59').getTime();
         return list.filter(item => {
-          const t = new Date((item[timeKey] || '').replace('T', ' ')).getTime();
+let t = new Date((item[timeKey] || '').replace('T', ' ')).getTime();
           return t >= start && t <= end;
         });
       };
@@ -364,32 +363,32 @@ export default {
       this.currentPage = 1;
     },
 
-    onDateChange() {
+    dateChange() {
       this.applyDateFilter();
     },
 
-    // =========== Tab 切换 ===========
+    
     switchTab(key) {
-      this.activeTab = key;
+      this.nowTab = key;
       this.currentPage = 1;
       this.selectedRows = [];
     },
 
-    // =========== 选择 ===========
-    onSelectionChange(rows) {
+    
+    selectChange(rows) {
       this.selectedRows = rows;
     },
 
     clearSelection() {
-      const refMap = { performance: 'perfTable', crack: 'crackTable', temperature: 'tempTable' };
-      const ref = this.$refs[refMap[this.activeTab]];
+let refMap = { performance: 'perfTable', crack: 'crackTable', temperature: 'tempTable' };
+let ref = this.$refs[refMap[this.nowTab]];
       if (ref) ref.clearSelection();
       this.selectedRows = [];
     },
 
-    // =========== 删除逻辑 ===========
+    
     deleteSingle(type, row) {
-      const ids = type === 'performance' ? [row.id]
+let ids = type === 'performance' ? [row.id]
                 : type === 'crack'       ? [row.ImageUrl]
                 : [row.id];
       this.triggerDelete({ type, ids, row });
@@ -400,10 +399,10 @@ export default {
         this.$message.warning('请先选择要删除的记录');
         return;
       }
-      const ids = this.activeTab === 'performance' ? this.selectedRows.map(r => r.id)
-                : this.activeTab === 'crack'       ? this.selectedRows.map(r => r.ImageUrl)
+let ids = this.nowTab === 'performance' ? this.selectedRows.map(r => r.id)
+                : this.nowTab === 'crack'       ? this.selectedRows.map(r => r.ImageUrl)
                 : this.selectedRows.map(r => r.id);
-      this.triggerDelete({ type: this.activeTab, ids });
+      this.triggerDelete({ type: this.nowTab, ids });
     },
 
     triggerDelete(task) {
@@ -424,9 +423,9 @@ export default {
       }
       this.deleting = true;
       try {
-        const username = localStorage.getItem('username');
+let username = localStorage.getItem('username');
         // 用登录接口验证密码
-        const res = await axios.post(`${BASE}/user/login`, {
+let res = await axios.post(`${BASE}/user/login`, {
           username,
           password: this.confirmPassword
         });
@@ -436,10 +435,10 @@ export default {
           this.confirmPassword = '';
           await this.executeDelete(this.pendingDeleteTask);
         } else {
-          this.$message.error('密码错误，请重新输入');
+          this.$message.err('密码错误，请重新输入');
         }
       } catch(e) {
-        this.$message.error('验证失败：' + e.message);
+        this.$message.err('验证失败：' + e.message);
       } finally {
         this.deleting = false;
       }
@@ -450,19 +449,19 @@ export default {
         let res;
         if (type === 'performance') {
           // 按模型类型路由到不同删除接口
-          const endpointMap = { BP: '/BPHistory/delete', PSO: '/PSOHistory/delete', 'PSO-BP': '/PSOBPHistory/delete' };
-          const modelType = row ? row._type : 'BP';
-          const endpoint = endpointMap[modelType] || '/BPHistory/delete';
+let endpointMap = { BP: '/BPHistory/delete', PSO: '/PSOHistory/delete', 'PSO-BP': '/PSOBPHistory/delete' };
+let modelType = row ? row._type : 'BP';
+let endpoint = endpointMap[modelType] || '/BPHistory/delete';
           res = await axios.delete(`${BASE}${endpoint}`, { data: { ids }, headers: this.getHeaders() });
           if (res.data.code === 1) { this.$message.success('删除成功'); await this.loadPerf(); }
-          else this.$message.error(res.data.msg || '删除失败');
+          else this.$message.err(res.data.msg || '删除失败');
         } else if (type === 'crack') {
           res = await axios.delete(`${BASE}/deleteCrack`, {
             params: { ImageUrls: ids },
             headers: this.getHeaders()
           });
           if (res.data.code === 1) { this.$message.success('删除成功'); await this.loadCrack(); }
-          else this.$message.error(res.data.msg || '删除失败');
+          else this.$message.err(res.data.msg || '删除失败');
         } else if (type === 'temperature') {
           if (ids.length === 1) {
             res = await axios.delete(`${BASE}/tempHistory/delete/${ids[0]}`, { headers: this.getHeaders() });
@@ -470,20 +469,20 @@ export default {
             res = await axios.delete(`${BASE}/tempHistory/batchDelete`, { data: { ids }, headers: this.getHeaders() });
           }
           if (res.data.code === 1) { this.$message.success('删除成功'); await this.loadTemp(); }
-          else this.$message.error(res.data.msg || '删除失败');
+          else this.$message.err(res.data.msg || '删除失败');
         }
         this.applyDateFilter();
         this.clearSelection();
       } catch(e) {
-        console.error('删除失败', e);
-        this.$message.error('删除请求失败');
+        console.err('删除失败', e);
+        this.$message.err('删除请求失败');
       }
     },
 
-    // =========== 导出 Excel ===========
+    
     exportExcel() {
-      const tab = this.activeTab;
-      const data = this.currentData;
+let tab = this.nowTab;
+let data = this.currentData;
       if (data.length === 0) { this.$message.warning('当前没有可导出的数据'); return; }
 
       let sheetFilter, sheetHeader, fileName;
@@ -505,8 +504,7 @@ export default {
         sheetFilter.unshift('uid');
         sheetHeader.unshift('用户UID');
       }
-
-      const option = {
+let option = {
         fileName,
         datas: [{
           sheetData: data,
@@ -516,19 +514,19 @@ export default {
         }],
         type: 'xlsx'
       };
-      const toExcel = new ExportJsonExcel(option);
+let toExcel = new ExportJsonExcel(option);
       toExcel.saveExcel();
     },
 
-    // =========== 分页 ===========
-    handleSizeChange(val)    { this.pageSize = val; this.currentPage = 1; },
-    handleCurrentChange(val) { this.currentPage = val; },
+    
+    changeSize(val)    { this.pageSize = val; this.currentPage = 1; },
+    changePage(val) { this.currentPage = val; },
   }
 };
 </script>
 
 <style lang="less" scoped>
-.history-hub {
+.history_wrap {
   padding: 24px;
   min-height: 100%;
   background: var(--bg-base);
@@ -539,7 +537,7 @@ export default {
 }
 
 /* 顶部标题栏 */
-.hub-header {
+.top_box {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -549,7 +547,7 @@ export default {
   border-radius: var(--radius-lg);
 }
 
-.hub-title {
+.title_txt {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -566,7 +564,7 @@ export default {
   }
 }
 
-.hub-subtitle {
+.sub_txt {
   font-size: 11px !important;
   letter-spacing: 2px;
   color: var(--text-muted) !important;
@@ -574,13 +572,13 @@ export default {
   background: none !important;
 }
 
-.hub-actions {
+.btn_group {
   display: flex;
   align-items: center;
 }
 
 /* Tab 栏 */
-.tab-bar {
+.tabs_div {
   display: flex;
   gap: 12px;
 }
@@ -629,7 +627,7 @@ export default {
 }
 
 /* 内容区 */
-.hub-content {
+.main_content {
   flex: 1;
   background: rgba(22,27,34,0.6);
   border: 1px solid var(--border-subtle);
@@ -638,11 +636,11 @@ export default {
   backdrop-filter: blur(12px);
 }
 
-.admin-badge-bar {
+.admin_tag {
   margin-bottom: 14px;
 }
 
-.empty-block {
+.no_data_div {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -650,7 +648,7 @@ export default {
 }
 
 /* 表格 */
-.hub-table {
+.my_table {
   width: 100%;
   background: transparent !important;
 
@@ -667,14 +665,14 @@ export default {
 }
 
 /* 分页 */
-.hub-pagination {
+.page_div {
   margin-top: 20px;
   display: flex;
   justify-content: center;
 }
 
 /* 底部操作浮动栏 */
-.hub-footer {
+.bottom_bar {
   display: flex;
   align-items: center;
   gap: 12px;

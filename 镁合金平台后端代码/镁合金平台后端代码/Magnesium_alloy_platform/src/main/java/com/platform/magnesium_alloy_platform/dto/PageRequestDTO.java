@@ -4,7 +4,6 @@ public class PageRequestDTO {
     private int page;
     private int pageSize;
 
-    // Getters and Setters
     public int getPage() {
         return page;
     }

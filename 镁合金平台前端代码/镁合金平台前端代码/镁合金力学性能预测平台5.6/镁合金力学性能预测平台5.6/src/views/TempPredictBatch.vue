@@ -126,7 +126,7 @@
           <div ref="zoneChart" class="chart-box"></div>
         </el-tab-pane>
         <!-- 预测 vs 真实 -->
-        <el-tab-pane label="📈 预测 vs 真实温度" name="compare">
+        <el-tab-pane label=" 预测 vs 真实温度" name="compare">
           <div v-if="has_truth_temp" ref="compareChart" class="chart-box"></div>
           <div v-else class="empty-hint">
             <i class="el-icon-data-line"></i>
@@ -134,7 +134,7 @@
           </div>
         </el-tab-pane>
         <!-- 误差分布 -->
-        <el-tab-pane label="📊 误差分布" name="error">
+        <el-tab-pane label=" 误差分布" name="err">
           <div v-if="has_truth_temp" ref="errorChart" class="chart-box"></div>
           <div v-else class="empty-hint">
             <i class="el-icon-s-data"></i>
@@ -155,7 +155,7 @@ import axios from 'axios'
 import * as echarts from 'echarts'
 
 // 温区划分，扔个硬编码数组在这
-const TEMP_ZONES_CONST = [
+let TEMP_ZONES_CONST = [
   { label: '低温 (<200℃)',    min: -Infinity, max: 200 },
   { label: '中低温 (200-400℃)', min: 200, max: 400 },
   { label: '中温 (400-600℃)', min: 400, max: 600 },
@@ -201,7 +201,7 @@ export default {
     },
     // MAE 平均绝对误差指标计算
     mae_t_val() {
-      const with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
+let with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
       if (!with_real.length) return null
       
       let tot = 0
@@ -212,7 +212,7 @@ export default {
     },
     // 最大绝对误差
     max_err_val() {
-      const with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
+let with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
       if (!with_real.length) return null
       return Math.max(...with_real.map(obj => Math.abs(obj.temp - obj.realTemp))).toFixed(3)
     },
@@ -220,22 +220,22 @@ export default {
   methods: {
     // 随性写的正则：从文件名抠出真实温度，比如：T_500_A.jpg 拿出来 500
     grab_truth_temp(filename) {
-      const is_match = filename.match(/[_-](\d+)[_-]/)
+let is_match = filename.match(/[_-](\d+)[_-]/)
       return is_match ? parseFloat(is_match[1]) : undefined
     },
 
     // 选中图片文件加入队列
     on_file_changed(raw_file) {
-      const is_img = raw_file.raw.type === 'image/jpeg' || raw_file.raw.type === 'image/png'
+let is_img = raw_file.raw.type === 'image/jpeg' || raw_file.raw.type === 'image/png'
       if (!is_img) { 
-        this.$message.error(`${raw_file.name} 不是 JPG/PNG 格式!`)
+        this.$message.err(`${raw_file.name} 不是 JPG/PNG 格式!`)
         return 
       }
       
       // 防止重复塞图进来
-      const is_exist = this.img_list_data.some(obj => obj.name === raw_file.name && obj.size === raw_file.size)
+let is_exist = this.img_list_data.some(obj => obj.name === raw_file.name && obj.size === raw_file.size)
       if (!is_exist) {
-        const realTemp = this.grab_truth_temp(raw_file.name)
+let realTemp = this.grab_truth_temp(raw_file.name)
         this.img_list_data.push({
           raw: raw_file.raw, url: URL.createObjectURL(raw_file.raw),
           name: raw_file.name, size: raw_file.size,
@@ -256,7 +256,7 @@ export default {
 
     // 开始跑批量预测
     async go_batch_predict() {
-      const local_token = localStorage.getItem('Authorization')
+let local_token = localStorage.getItem('Authorization')
       this.loading_predict = true
       let succ_cnt = 0
       
@@ -268,17 +268,16 @@ export default {
         
         this.$set(this.img_list_data, i, { ...item, status: '预测中' })
         item = this.img_list_data[i]
-        
-        const form_data_obj = new FormData()
+let form_data_obj = new FormData()
         form_data_obj.append('file', item.raw)
         
         try {
-          const res = await axios.post(this.api_upload_url, form_data_obj, {
+let res = await axios.post(this.api_upload_url, form_data_obj, {
             headers: { 'Content-Type': 'multipart/form-data', 'Authorization': local_token || '' }
           })
           
           if (res.data && res.data.code === 1) {
-            const realTemp = this.grab_truth_temp(item.name)
+let realTemp = this.grab_truth_temp(item.name)
             this.$set(this.img_list_data, i, { ...item, status: '成功', temp: res.data.data.temperature, realTemp })
             succ_cnt++
           } else {
@@ -295,7 +294,7 @@ export default {
       }
     },
 
-    // ===== Echarts 图表渲染块 =====
+    
     on_box_opened() {
       // 缓一下 120ms，避开 Dialog 出现的过渡动画导致容器宽拿不到
       setTimeout(() => {
@@ -311,7 +310,7 @@ export default {
     on_tab_toggled(tab_obj) {
       this.$nextTick(() => {
         setTimeout(() => {
-          const key_str = tab_obj.name + 'Chart'
+let key_str = tab_obj.name + 'Chart'
           if (this.echarts_instances[key_str]) {
             this.echarts_instances[key_str].resize()
           }
@@ -330,8 +329,8 @@ export default {
 
     // 1. 温区饼图分布绘制
     draw_zone_pie() {
-      const my_chart = this.make_or_fetch_chart('zoneChart')
-      const stats_arr = TEMP_ZONES_CONST.map(z => ({
+let my_chart = this.make_or_fetch_chart('zoneChart')
+let stats_arr = TEMP_ZONES_CONST.map(z => ({
         name: z.label,
         value: this.ok_items.filter(obj => obj.temp >= z.min && obj.temp < z.max).length,
       })).filter(d => d.value > 0)
@@ -358,18 +357,18 @@ export default {
 
     // 2. 预测值 vs 真实值折线图
     draw_compare_line() {
-      const my_chart = this.make_or_fetch_chart('compareChart')
-      const with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
-      const labels_x = with_real.map((obj, i) => `图${i + 1}`)
-      const total_cnt = with_real.length
-      const interval_lbl = total_cnt > 12 ? Math.ceil(total_cnt / 12) - 1 : 0
+let my_chart = this.make_or_fetch_chart('compareChart')
+let with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
+let labels_x = with_real.map((obj, i) => `图${i + 1}`)
+let total_cnt = with_real.length
+let interval_lbl = total_cnt > 12 ? Math.ceil(total_cnt / 12) - 1 : 0
       
       my_chart.setOption({
         backgroundColor: 'transparent',
         tooltip: {
           trigger: 'axis',
           formatter: params_list => {
-            const idx = params_list[0].dataIndex
+let idx = params_list[0].dataIndex
             return `图${idx + 1}：${with_real[idx].name}<br/>` +
               params_list.map(p => `${p.seriesName}: <b>${p.value} ℃</b>`).join('<br/>')
           }
@@ -406,19 +405,19 @@ export default {
 
     // 3. 误差图表渲染
     draw_error_bar() {
-      const my_chart = this.make_or_fetch_chart('errorChart')
-      const with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
-      const labels_x = with_real.map((obj, i) => `图${i + 1}`)
-      const errors_data = with_real.map(obj => parseFloat((obj.temp - obj.realTemp).toFixed(3)))
-      const total_cnt = with_real.length
-      const interval_lbl = total_cnt > 12 ? Math.ceil(total_cnt / 12) - 1 : 0
+let my_chart = this.make_or_fetch_chart('errorChart')
+let with_real = this.ok_items.filter(obj => obj.realTemp !== undefined && obj.realTemp !== null)
+let labels_x = with_real.map((obj, i) => `图${i + 1}`)
+let errors_data = with_real.map(obj => parseFloat((obj.temp - obj.realTemp).toFixed(3)))
+let total_cnt = with_real.length
+let interval_lbl = total_cnt > 12 ? Math.ceil(total_cnt / 12) - 1 : 0
       
       my_chart.setOption({
         backgroundColor: 'transparent',
         tooltip: {
           trigger: 'axis',
           formatter: params_list => {
-            const idx = params_list[0].dataIndex
+let idx = params_list[0].dataIndex
             return `图${idx + 1}：${with_real[idx].name}<br/>误差: <b>${params_list[0].value} ℃</b>`
           }
         },
@@ -498,7 +497,7 @@ export default {
   font-size: 15px;
 }
 
-// ===== 弹窗 =====
+
 /deep/ .chart-dialog {
   background: var(--bg-surface) !important;
   border: 1px solid var(--border-subtle) !important;

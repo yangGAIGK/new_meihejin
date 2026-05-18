@@ -52,8 +52,8 @@
     <!-- 分页组件 -->
     <el-pagination
         v-if="total > 0"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
+        @size-change="changeSize"
+        @current-change="changePage"
         :current-page="currentPage"
         :page-sizes="[10, 20, 50, 100]"
         :page-size="pageSize"
@@ -86,14 +86,13 @@ export default {
     async fetchHistoryData() {
       this.loading = true;
       try {
-        const token = localStorage.getItem('Authorization');
+let token = localStorage.getItem('Authorization');
         if (!token) {
-          this.$message.error('请先登录');
+          this.$message.err('请先登录');
           this.loading = false;
           return;
         }
-
-        const response = await axios.post(
+let res = await axios.post(
             'http://localhost:8080/BPrecords', // 确保URL正确
             {
               page: this.currentPage,
@@ -106,33 +105,33 @@ export default {
             }
         );
 
-        if (response.data.code === 1) {
+        if (res.data.code === 1) {
           // 移除 createUser 字段
-          this.table = response.data.data.records.map(record => {
+          this.table = res.data.data.records.map(record => {
             const { createUser, ...rest } = record;
             return rest;
           }) || [];
-          this.total = response.data.data.total || 0;
+          this.total = res.data.data.total || 0;
           this.visual = true;
         } else {
-          this.$message.error(response.data.msg || '获取历史记录失败');
+          this.$message.err(res.data.msg || '获取历史记录失败');
           this.table = [];
           this.total = 0;
           this.visual = false;
         }
-      } catch (error) {
-        console.error('获取历史记录失败：', error);
-        this.$message.error('网络错误，请稍后再试');
+      } catch (err) {
+        console.err('获取历史记录失败：', err);
+        this.$message.err('网络错误，请稍后再试');
         this.visual = false;
       } finally {
         this.loading = false;
       }
     },
-    handleSizeChange(newSize) {
+    changeSize(newSize) {
       this.pageSize = newSize;
       this.fetchHistoryData();
     },
-    handleCurrentChange(newPage) {
+    changePage(newPage) {
       this.currentPage = newPage;
       this.fetchHistoryData();
     },
@@ -144,10 +143,10 @@ export default {
     async batchDelete() {
       try {
         // 提取选中的行的 ID
-        const idsToDelete = this.selectedRows.map(row => row.id);
+let idsToDelete = this.selectedRows.map(row => row.id);
 
         // 确认删除
-        const confirmDelete = await this.$confirm(
+let confirmDelete = await this.$confirm(
             `确定要删除选中的 ${idsToDelete.length} 条记录吗?`,
             '提示',
             {
@@ -158,30 +157,30 @@ export default {
         );
 
         if (confirmDelete) {
-          const token = localStorage.getItem('Authorization');
-          const response = await axios.delete('http://localhost:8080/BPrecords/delete', {
+let token = localStorage.getItem('Authorization');
+let res = await axios.delete('http://localhost:8080/BPrecords/delete', {
             headers: {
               Authorization: `Bearer ${token}`,
             },
             data: { ids: idsToDelete }, // 将 ID 列表放在 data 中
           });
 
-          if (response.data.code === 1) {
+          if (res.data.code === 1) {
             this.$message.success('删除成功');
             this.fetchHistoryData(); // 刷新数据
             this.selectedRows = []; // 清空选择
             this.$refs.table.clearSelection(); // 清空表格的选择
           } else {
-            this.$message.error(response.data.msg || '删除失败');
+            this.$message.err(res.data.msg || '删除失败');
           }
         }
-      } catch (error) {
-        console.error('删除失败：', error);
-        this.$message.error('删除过程中发生错误，请稍后再试');
+      } catch (err) {
+        console.err('删除失败：', err);
+        this.$message.err('删除过程中发生错误，请稍后再试');
       }
     },
     exportData() {
-      const option = {};
+let option = {};
       option.fileName = '历史记录';
 
       let sheetFilter = [
@@ -217,8 +216,7 @@ export default {
         },
       ];
       option.type = 'xlsx';
-
-      const toExcel = new ExportJsonExcel(option);
+let toExcel = new ExportJsonExcel(option);
       toExcel.saveExcel();
     },
   },

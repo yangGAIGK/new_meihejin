@@ -20,7 +20,7 @@ public interface UserService {
 
     /**
      * 登录，带失败次数锁定逻辑
-     * @return token（成功）或 null（失败），失败时含错误信息在 result 中
+     * @return token（成功）或 null（失败），失败时含错误信息在 res 中
      */
     Map<String, Object> loginWithLock(UserDTO userDTO);
 
@@ -43,4 +43,4 @@ public interface UserService {
     User getUserByUid(String uid);
 
     boolean deleteUser(String uid);
-}
+}

@@ -21,12 +21,12 @@ public class GAParameterController {
 
     /**
      * 获取 GA 参数记录
-     * @param request 请求体，包含分页参数
+     * @param req 请求体，包含分页参数
      * @param authorizationHeader 请求头中的 Authorization 字段
      * @return 返回 GA 参数记录的分页数据
      */
     @PostMapping
-    public Result getGARecords(@RequestBody Map<String, Integer> request, @RequestHeader("Authorization") String authorizationHeader) {
+    public Result getGARecords(@RequestBody Map<String, Integer> req, @RequestHeader("Authorization") String authorizationHeader) {
         // 从 Authorization 头中提取 JWT token（假设格式为 "Bearer <token>"）
         String token = authorizationHeader.replace("Bearer ", "");
 
@@ -41,8 +41,8 @@ public class GAParameterController {
         log.info("Fetching GA records for user: {}", createUser);
 
         // 获取分页参数，默认第一页，每页 10 条数据
-        int page = request.getOrDefault("page", 1); // 默认第一页
-        int pageSize = request.getOrDefault("pageSize", 10); // 默认每页 10 条
+        int page = req.getOrDefault("page", 1); // 默认第一页
+        int pageSize = req.getOrDefault("pageSize", 10); // 默认每页 10 条
 
         // 查询该用户的 GA 参数记录
         Map<String, Object> resultMap = gaParameterService.getGAParameters(page, pageSize, createUser);

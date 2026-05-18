@@ -15,7 +15,6 @@ public class PSOParameter {
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 
-    // Getters and Setters
     public Integer getId() {
         return id;
     }

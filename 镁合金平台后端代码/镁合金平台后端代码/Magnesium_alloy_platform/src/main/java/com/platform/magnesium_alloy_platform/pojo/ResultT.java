@@ -19,22 +19,22 @@ public class ResultT<T> implements Serializable {
     private T data; //数据
 
     public static <T> ResultT<T> success() {
-        ResultT<T> result = new ResultT<T>();
-        result.code = 1;
-        return result;
+        ResultT<T> res = new ResultT<T>();
+        res.code = 1;
+        return res;
     }
 
     public static <T> ResultT<T> success(T object) {
-        ResultT<T> result = new ResultT<T>();
-        result.data = object;
-        result.code = 1;
-        return result;
+        ResultT<T> res = new ResultT<T>();
+        res.data = object;
+        res.code = 1;
+        return res;
     }
 
     public static <T> ResultT<T> error(String msg) {
-        ResultT result = new ResultT();
-        result.msg = msg;
-        result.code = 0;
-        return result;
+        ResultT res = new ResultT();
+        res.msg = msg;
+        res.code = 0;
+        return res;
     }
 }

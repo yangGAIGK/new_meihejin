@@ -36,9 +36,9 @@ public class BPParameterServiceImpl implements BPParameterService {
         int total = bpParameterMapper.countBPParametersByUser(createUser);
 
         // 封装返回数据
-        Map<String, Object> result = new HashMap<>();
-        result.put("total", total); // 总记录数
-        result.put("rows", parameters); // 当前页的数据列表
-        return result;
+        Map<String, Object> res = new HashMap<>();
+        res.put("total", total); // 总记录数
+        res.put("rows", parameters); // 当前页的数据列表
+        return res;
     }
 }

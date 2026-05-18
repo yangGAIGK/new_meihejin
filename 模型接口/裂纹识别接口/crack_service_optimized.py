@@ -10,9 +10,7 @@ from flask_cors import CORS
 bp5 = Blueprint('app5', __name__)
 CORS(bp5)
 
-# ===========================================================
 # 模型定义 (从 main03_2.py 提取)
-# ===========================================================
 class SEBlock(nn.Module):
     def __init__(self, channel, reduction=16):
         super(SEBlock, self).__init__()
@@ -32,7 +30,7 @@ class SEBlock(nn.Module):
 class HybridResNet(nn.Module):
     def __init__(self):
         super(HybridResNet, self).__init__()
-        base_model = models.resnet18(weights=None)
+        base_model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
         self.features = nn.Sequential(*list(base_model.children())[:-2])
         self.se_block = SEBlock(512)
         self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
@@ -94,11 +92,11 @@ if not os.path.exists(MODEL_PATH):
 if os.path.exists(MODEL_PATH):
     try:
         model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
-        print(f"✅ 成功加载温度预测模型: {MODEL_PATH}")
+        print(f" 成功加载温度预测模型: {MODEL_PATH}")
     except Exception as e:
         print(f"❌ 加载模型 {MODEL_PATH} 失败: {e}")
 else:
-    print(f"⚠️ 未找到温度预测模型文件 {MODEL_PATH}，如果在训练中请忽略此消息。")
+    print(f" 未找到温度预测模型文件 {MODEL_PATH}，如果在训练中请忽略此消息。")
 
 # 必须调用 eval()，否则 BatchNorm 遇到 batch_size=1 时会报错
 model.eval()

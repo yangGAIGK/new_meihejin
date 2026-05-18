@@ -24,9 +24,9 @@ public class CrackServiceImpl implements CrackService {
     }
 
     @Override
-    public void insertCrackData(Map<String, Object> request, String uid) {
-        String imageUrl = (String) request.get("ImageUrl");
-        String binaryUrl = (String) request.get("BinaryUrl");
+    public void insertCrackData(Map<String, Object> req, String uid) {
+        String imageUrl = (String) req.get("ImageUrl");
+        String binaryUrl = (String) req.get("BinaryUrl");
 
         Map<String, Object> imageMap = new HashMap<>();
         imageMap.put("imageUrl", imageUrl);
@@ -35,7 +35,7 @@ public class CrackServiceImpl implements CrackService {
         imageMap.put("uid", uid);
         imageMapper.insertImage(imageMap);
 
-        List<Map<String, Object>> crackInfos = (List<Map<String, Object>>) request.get("rows");
+        List<Map<String, Object>> crackInfos = (List<Map<String, Object>>) req.get("rows");
         for (Map<String, Object> crackInfo : crackInfos) {
             String crackStart = (String) crackInfo.get("CrackStart");
             double crackLength = Double.parseDouble(crackInfo.get("CrackLength").toString());
@@ -67,19 +67,19 @@ public class CrackServiceImpl implements CrackService {
         int offset = (page - 1) * pageSize;
         List<Map<String, Object>> rows = imageMapper.queryImages(offset, pageSize);
         long total = imageMapper.countImages();
-        Map<String, Object> result = new HashMap<>();
-        result.put("total", total);
-        result.put("rows", rows);
-        return result;
+        Map<String, Object> res = new HashMap<>();
+        res.put("total", total);
+        res.put("rows", rows);
+        return res;
     }
 
     @Override
     public Map<String, Object> queryCrackData(String imageUrl) {
         List<Map<String, Object>> rows = crackMapper.queryCracksByImageUrl(imageUrl);
         int crackCount = rows.size();
-        Map<String, Object> result = new HashMap<>();
-        result.put("CrackCount", crackCount);
-        result.put("rows", rows);
-        return result;
+        Map<String, Object> res = new HashMap<>();
+        res.put("CrackCount", crackCount);
+        res.put("rows", rows);
+        return res;
     }
 }

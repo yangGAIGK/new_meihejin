@@ -69,7 +69,7 @@ export default {
     return {
       historyData: [],
       loading: false,
-      error: false,
+      err: false,
       errorMessage: '',
       grainSizeChartInstance: null,
       lisanValueChartInstance: null,
@@ -113,11 +113,11 @@ export default {
     },
     async fetchHistoryData(database = '') {
       this.loading = true;
-      this.error = false;
+      this.err = false;
       try {
-        const token = localStorage.getItem('Authorization');
+let token = localStorage.getItem('Authorization');
         if (!token) {
-          this.error = true;
+          this.err = true;
           this.errorMessage = '请先登录';
           return;
         }
@@ -130,7 +130,7 @@ export default {
         }
 
         if (apiUrl) {
-          const response = await axios.post(
+let res = await axios.post(
               apiUrl,
               {
                 page: 1,
@@ -143,18 +143,18 @@ export default {
               }
           );
 
-          console.log('API Response for ' + database + ':', response);
+          console.log('API Response for ' + database + ':', res);
 
-          if (response.data.code === 1) {
-            this.historyData = response.data.data.records || [];
+          if (res.data.code === 1) {
+            this.historyData = res.data.data.records || [];
             console.log('History Data for ' + database + ':', this.historyData);
             this.$nextTick(() => {
               this.initCharts();
             });
           } else {
-            this.error = true;
-            this.errorMessage = response.data.msg || '获取历史记录失败';
-            ElMessage.error(this.errorMessage);
+            this.err = true;
+            this.errorMessage = res.data.msg || '获取历史记录失败';
+            ElMessage.err(this.errorMessage);
           }
         } else {
           this.historyData = [];
@@ -162,11 +162,11 @@ export default {
             this.initCharts();
           });
         }
-      } catch (error) {
-        console.error('获取历史记录失败：', error);
-        this.error = true;
+      } catch (err) {
+        console.err('获取历史记录失败：', err);
+        this.err = true;
         this.errorMessage = '网络错误，请稍后再试';
-        ElMessage.error(this.errorMessage);
+        ElMessage.err(this.errorMessage);
       } finally {
         this.loading = false;
       }
@@ -187,14 +187,12 @@ export default {
       }
     },
     initGrainSizeChart() {
-      const chartDom = this.$refs.grainSizeChart;
+let chartDom = this.$refs.grainSizeChart;
       if (chartDom) {
         this.grainSizeChartInstance = echarts.init(chartDom);
-
-        const grainSizeData = this.historyData.map(item => item.aveLength);
-        const grainSizeIntervalData = this.calculateIntervalData(grainSizeData, 4, 7, 0.5, true);
-
-        const option = {
+let grainSizeData = this.historyData.map(item => item.aveLength);
+let grainSizeIntervalData = this.calculateIntervalData(grainSizeData, 4, 7, 0.5, true);
+let option = {
           backgroundColor: 'transparent',
           color: ['#00d4ff', '#7c3aed', '#22c55e', '#f59e0b', '#ef4444'],
           textStyle: { color: '#8b949e' },
@@ -234,14 +232,12 @@ export default {
     },
 
     initLisanValueChart() {
-      const chartDom = this.$refs.lisanValueChart;
+let chartDom = this.$refs.lisanValueChart;
       if (chartDom) {
         this.lisanValueChartInstance = echarts.init(chartDom);
-
-        const lisanValueData = this.historyData.map(item => item.lisanValue);
-        const lisanValueIntervalData = this.calculateIntervalData(lisanValueData, 0.2, 0.7, 0.1, true);
-
-        const option = {
+let lisanValueData = this.historyData.map(item => item.lisanValue);
+let lisanValueIntervalData = this.calculateIntervalData(lisanValueData, 0.2, 0.7, 0.1, true);
+let option = {
           backgroundColor: 'transparent',
           color: ['#7c3aed', '#00d4ff', '#22c55e', '#f59e0b'],
           textStyle: { color: '#8b949e' },
@@ -260,13 +256,11 @@ export default {
     },
 
     initHardnessChart() {
-      const chartDom = this.$refs.hardnessChart;
+let chartDom = this.$refs.hardnessChart;
       if (chartDom) {
         this.hardnessChartInstance = echarts.init(chartDom);
-
-        const hardnessData = this.generatePieChartDataByRange(this.historyData, 'hardness', 55, 60, 1);
-
-        const option = {
+let hardnessData = this.generatePieChartDataByRange(this.historyData, 'hardness', 55, 60, 1);
+let option = {
           backgroundColor: 'transparent',
           color: ['#00d4ff','#7c3aed','#22c55e','#f59e0b','#ef4444','#06b6d4','#a855f7'],
           textStyle: { color: '#8b949e' },
@@ -282,13 +276,11 @@ export default {
     },
 
     initYieldStrengthChart() {
-      const chartDom = this.$refs.yieldStrengthChart;
+let chartDom = this.$refs.yieldStrengthChart;
       if (chartDom) {
         this.yieldStrengthChartInstance = echarts.init(chartDom);
-
-        const yieldStrengthData = this.generatePieChartDataByRange(this.historyData, 'yieldStrength', 150, 200, 10);
-
-        const option = {
+let yieldStrengthData = this.generatePieChartDataByRange(this.historyData, 'yieldStrength', 150, 200, 10);
+let option = {
           backgroundColor: 'transparent',
           color: ['#7c3aed','#00d4ff','#22c55e','#f59e0b','#ef4444','#06b6d4','#a855f7'],
           textStyle: { color: '#8b949e' },
@@ -304,13 +296,11 @@ export default {
     },
 
     initStrengthExtensionChart() {
-      const chartDom = this.$refs.strengthExtensionChart;
+let chartDom = this.$refs.strengthExtensionChart;
       if (chartDom) {
         this.strengthExtensionChartInstance = echarts.init(chartDom);
-
-        const strengthExtensionData = this.generatePieChartDataByRange(this.historyData, 'strengthExtension', 200, 260, 10);
-
-        const option = {
+let strengthExtensionData = this.generatePieChartDataByRange(this.historyData, 'strengthExtension', 200, 260, 10);
+let option = {
           backgroundColor: 'transparent',
           color: ['#22c55e','#00d4ff','#7c3aed','#f59e0b','#ef4444','#06b6d4','#a855f7'],
           textStyle: { color: '#8b949e' },
@@ -326,35 +316,33 @@ export default {
     },
 
     generatePieChartDataByRange(data, key, rangeStart, rangeEnd, step) {
-      const pieData = [];
-
-      const lessThanStart = data.filter(item => item[key] < rangeStart).length;
+let pieData = [];
+let lessThanStart = data.filter(item => item[key] < rangeStart).length;
       pieData.push({ value: lessThanStart, name: `<${rangeStart}` });
 
       for (let i = rangeStart; i < rangeEnd; i += step) {
-        const rangeName = `${i}-${i + step}`;
-        const rangeCount = data.filter(item => item[key] >= i && item[key] < i + step).length;
+let rangeName = `${i}-${i + step}`;
+let rangeCount = data.filter(item => item[key] >= i && item[key] < i + step).length;
         pieData.push({ value: rangeCount, name: rangeName });
       }
-
-      const greaterThanEnd = data.filter(item => item[key] >= rangeEnd).length;
+let greaterThanEnd = data.filter(item => item[key] >= rangeEnd).length;
       pieData.push({ value: greaterThanEnd, name: `>${rangeEnd}` });
 
       return pieData;
     },
 
     calculateIntervalData(data, min, max, step, includeOverMax = false) {
-      const intervals = [];
+let intervals = [];
       for (let i = min; i < max; i += step) {
-        const intervalStart = i.toFixed(1);
-        const intervalEnd = (i + step).toFixed(1);
-        const interval = `${intervalStart}-${intervalEnd}`;
-        const count = data.filter(value => value >= i && value < i + step).length;
+let intervalStart = i.toFixed(1);
+let intervalEnd = (i + step).toFixed(1);
+let interval = `${intervalStart}-${intervalEnd}`;
+let count = data.filter(value => value >= i && value < i + step).length;
         intervals.push({ interval, count });
       }
 
       if (includeOverMax) {
-        const overMaxCount = data.filter(value => value >= max).length;
+let overMaxCount = data.filter(value => value >= max).length;
         intervals.push({ interval: `>${max.toFixed(1)}`, count: overMaxCount });
       }
 
@@ -369,12 +357,12 @@ export default {
     async showTotalChart() {
       this.selectedDatabase = '';
       this.loading = true;
-      this.error = false;
+      this.err = false;
 
       try {
-        const token = localStorage.getItem('Authorization');
+let token = localStorage.getItem('Authorization');
         if (!token) {
-          this.error = true;
+          this.err = true;
           this.errorMessage = '请先登录';
           return;
         }
@@ -404,9 +392,9 @@ export default {
             psoResponse.data.code === 1 &&
             psobpResponse.data.code === 1
         ) {
-          const bpData = bpResponse.data.data.records || [];
-          const psoData = psoResponse.data.data.records || [];
-          const psobpData = psobpResponse.data.data.records || [];
+let bpData = bpResponse.data.data.records || [];
+let psoData = psoResponse.data.data.records || [];
+let psobpData = psobpResponse.data.data.records || [];
 
           this.historyData = [...bpData, ...psoData, ...psobpData];
           console.log('Combined History Data for Total:', this.historyData);
@@ -415,15 +403,15 @@ export default {
             this.initCharts();
           });
         } else {
-          this.error = true;
+          this.err = true;
           this.errorMessage = '获取历史记录失败';
-          ElMessage.error(this.errorMessage);
+          ElMessage.err(this.errorMessage);
         }
-      } catch (error) {
-        console.error('获取历史记录失败：', error);
-        this.error = true;
+      } catch (err) {
+        console.err('获取历史记录失败：', err);
+        this.err = true;
         this.errorMessage = '网络错误，请稍后再试';
-        ElMessage.error(this.errorMessage);
+        ElMessage.err(this.errorMessage);
       } finally {
         this.loading = false;
       }

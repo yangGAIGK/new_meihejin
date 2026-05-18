@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface CrackService {
-    void insertCrackData(Map<String, Object> request, String uid);
+    void insertCrackData(Map<String, Object> req, String uid);
     void deleteCrackData(List<String> imageUrls);
     Map<String, Object> queryImageData(int page, int pageSize);
     Map<String, Object> queryCrackData(String imageUrl);

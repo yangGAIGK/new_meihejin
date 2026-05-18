@@ -14,9 +14,7 @@ from torch.utils.data import Dataset, DataLoader, Subset
 from torchvision import models, transforms
 from torch.optim.lr_scheduler import CosineAnnealingLR 
 
-# ===========================================================
-# 1. 工具函数定义
-# ===========================================================
+# 工具函数定义
 def setup_seed(seed):
     """固定随机种子"""
     random.seed(seed)
@@ -26,11 +24,9 @@ def setup_seed(seed):
     torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
-    print(f"✅ Random seed fixed to: {seed}")
+    print(f"seed: {seed}")
 
-# ===========================================================
-# 2. 定制化损失函数: Weighted Huber Loss
-# ===========================================================
+# 定制化损失函数: Weighted Huber Loss
 class WeightedHuberLoss(nn.Module):
     def __init__(self, delta=1.0, high_temp_thresh=400.0, high_weight=1.5):
         """
@@ -44,28 +40,26 @@ class WeightedHuberLoss(nn.Module):
         self.high_weight = high_weight
 
     def forward(self, preds, labels):
-        # 1. 计算基础 Loss
+        # 计算基础 Loss
         loss = self.hub_loss(preds, labels)
         
-        # 2. 还原真实温度 (根据 Dataset 的归一化逻辑反推)
+        # 还原真实温度 (根据 Dataset 的归一化逻辑反推)
         # Label = (Temp - 250) / 200  => Temp = Label * 200 + 250
         # 注意: 这里的 labels 已经在 GPU 上
         real_temps = labels * 200.0 + 250.0
         
-        # 3. 计算权重向量
+        # 计算权重向量
         weights = torch.ones_like(loss)
         # 找出高温样本的索引
         high_temp_mask = real_temps > self.high_temp_thresh
         weights[high_temp_mask] = self.high_weight
         
-        # 4. 加权平均
+        # 加权平均
         return (loss * weights).mean()
 
-# ===========================================================
-# 3. 增强版 Dataset (支持坏例过采样)
-# ===========================================================
+# 增强版 Dataset (支持坏例过采样)
 class MagnesiumDataset(Dataset):
-    # 🟢 [修改] 新增 bad_cases 和 oversample_factor 参数
+    #  [修改] 新增 bad_cases 和 oversample_factor 参数
     def __init__(self, img_dir, transform=None):
         self.img_dir = img_dir
         self.transform = transform
@@ -76,7 +70,7 @@ class MagnesiumDataset(Dataset):
             if f.lower().endswith(valid_extensions)
         ]
         
-        # 🟢 [核心逻辑] 坏例过采样
+        #  [核心逻辑] 坏例过采样
         # 如果传入了坏例列表，就把它们在列表中复制多份
         # 组别映射表
         self.group_map = {
@@ -92,7 +86,7 @@ class MagnesiumDataset(Dataset):
         img_name = self.all_files[idx]
         img_path = os.path.join(self.img_dir, img_name)
         
-        # --- Read Image ---
+        # Read Image
         try:
             raw_data = np.fromfile(img_path, dtype=np.uint8)
             image_bgr = cv2.imdecode(raw_data, cv2.IMREAD_COLOR)
@@ -107,7 +101,7 @@ class MagnesiumDataset(Dataset):
         image_lab = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2Lab)
         l, a, b = cv2.split(image_lab)
 
-        # --- Preprocessing ---
+        # Preprocessing
         l_median_new = np.median(l) 
         shift = 128.0 - l_median_new
         l_aligned = l.astype(np.float32) + shift
@@ -132,7 +126,7 @@ class MagnesiumDataset(Dataset):
         hist_feat_np = np.concatenate(hist_feats)
         hist_feat = torch.tensor(hist_feat_np, dtype=torch.float32)
 
-        # --- Group ID ---
+        # Group ID
         try:
             group_str = img_name.split('_')[0]
             group_id = self.group_map.get(group_str, 0)
@@ -140,7 +134,7 @@ class MagnesiumDataset(Dataset):
             group_id = 0
         group_id_tensor = torch.tensor(group_id, dtype=torch.long)
 
-        # --- Label ---
+        # Label
         try:
             temp_str = img_name.split('_')[1]
             temperature = float(temp_str)
@@ -154,9 +148,7 @@ class MagnesiumDataset(Dataset):
             
         return image, hist_feat, group_id_tensor, label, img_name
 
-# ===========================================================
-# 4. 模型定义
-# ===========================================================
+# 模型定义
 class SEBlock(nn.Module):
     def __init__(self, channel, reduction=16):
         super(SEBlock, self).__init__()
@@ -232,9 +224,7 @@ class HybridResNet(nn.Module):
         out = self.final_regressor(combined)
         return out
 
-# ===========================================================
-# 5. 训练函数
-# ===========================================================
+# 训练函数
 def train_model(model, train_loader, test_loader, criterion, optimizer, scheduler, num_epochs=20):
     device = next(model.parameters()).device
     best_model_wts = copy.deepcopy(model.state_dict())
@@ -310,14 +300,12 @@ def train_model(model, train_loader, test_loader, criterion, optimizer, schedule
     model.load_state_dict(best_model_wts)
     return model, train_loss_history, test_mae_history
 
-# ===========================================================
-# 6. 分析与绘图函数
-# ===========================================================
+# 分析与绘图函数
 def analyze_bad_cases(model, test_loader, device, top_k=10):
     model.eval()
     all_results = [] 
     
-    print(f"\n🔍 正在进行最终全量测试分析...")
+    print(f"\n测试分析...")
     
     with torch.no_grad():
         for inputs, hists, groups, labels, filenames in test_loader:
@@ -348,33 +336,31 @@ def analyze_bad_cases(model, test_loader, device, top_k=10):
                 
     all_results.sort(key=lambda x: x['error'], reverse=True)
 
-    # -------------------------------------------------------
-    # 🟢 新增：误差分布与目标达成情况分析
-    # -------------------------------------------------------
+    # 误差分布分析
     errors = np.array([r['error'] for r in all_results])
     total_samples = len(errors)
     mae = np.mean(errors)
 
-    print("\n" + "="*60)
-    print("📉 误差分布分析:")
+    print("\n" + "-"*30)
+    print("误差分布:")
     thresholds = [1, 2, 3, 4, 5, 10]
     for thr in thresholds:
         count = np.sum(errors <= thr)
         ratio = (count / total_samples) * 100
         print(f"  误差 ≤ {thr:2d}℃   {ratio:5.1f}%")
 
-    print(f"\n🎯 目标达成情况:")
+    print(f"\n达成情况:")
     p5 = (np.sum(errors <= 5) / total_samples) * 100
-    print(f"  误差在5℃以内的样本比例: {p5:.1f}%")
+    print(f"  误差在5℃以内的比例: {p5:.1f}%")
 
     print(f"\n")
     if mae <= 5.0:
-        print(f"✅ 达成目标! 平均MAE为 {mae:.2f}℃ (≤ 5℃)")
+        print(f"MAE: {mae:.2f}℃ (≤ 5℃)")
     else:
-        print(f"⚠️ 接近目标! 平均MAE为 {mae:.2f}℃ 略高于 5℃ 目标")
+        print(f"MAE: {mae:.2f}℃ (> 5℃)")
     
-    print("\n" + "="*60)
-    print(f"🛑 误差最大的 {top_k} 张图片 (Bad Cases):")
+    print("\n" + "-"*30)
+    print(f"bad cases ({top_k}):")
     print(f"{'Filename':<20} | {'Actual':<10} | {'Pred':<10} | {'Error':<10}")
     print("-" * 60)
     for res in all_results[:top_k]:
@@ -395,9 +381,7 @@ def analyze_bad_cases(model, test_loader, device, top_k=10):
     plt.grid(True, alpha=0.5)
     plt.show()
 
-# ===========================================================
-# 7. 科学的数据划分 (Temperature Balanced Split)
-# ===========================================================
+# 科学的数据划分 (Temperature Balanced Split)
 def create_balanced_split(dataset, split_ratio=0.2):
     temp_dict = defaultdict(list)
     for idx, fname in enumerate(dataset.all_files):
@@ -424,81 +408,80 @@ def create_balanced_split(dataset, split_ratio=0.2):
     np.random.shuffle(test_indices)
     return train_indices, test_indices
 
-# ===========================================================
-# 8. 主程序
-# ===========================================================
-if __name__ == '__main__':
-    setup_seed(42)
+# 主程序
+# exec directly
 
-    data_transforms = {
-        'train': transforms.Compose([
-            transforms.ToPILImage(),
-            transforms.Resize((224, 224)),
-            transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomVerticalFlip(p=0.5),
-            transforms.RandomRotation(degrees=10),
-            transforms.ToTensor(),
-        ]),
-        'test': transforms.Compose([
-            transforms.ToPILImage(),
-            transforms.Resize((224, 224)),
-            transforms.ToTensor(),
-        ]),
-    }
+setup_seed(42)
 
-    data_dir = r'D:\Study\大三上\science\大创\JPG-处理图\JPG-处理图\zhaodu11-35'
+data_transforms = {
+    'train': transforms.Compose([
+        transforms.ToPILImage(),
+        transforms.Resize((224, 224)),
+        transforms.RandomHorizontalFlip(p=0.5),
+        transforms.RandomVerticalFlip(p=0.5),
+        transforms.RandomRotation(degrees=10),
+        transforms.ToTensor(),
+    ]),
+    'test': transforms.Compose([
+        transforms.ToPILImage(),
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+    ]),
+}
 
+data_dir = r'D:\Study\大三上\science\大创\JPG-处理图\JPG-处理图\zhaodu11-35'
+
+
+# 第一步: 创建干净的基础数据集用于划分
+base_ds = MagnesiumDataset(data_dir, transform=None) 
+
+if len(base_ds) > 0:
+    # 使用平衡划分获取基础索引 (此时不包含复制品)
+    train_idx, test_idx = create_balanced_split(base_ds, split_ratio=0.2)
     
-    # 第一步: 创建干净的基础数据集用于划分
-    base_ds = MagnesiumDataset(data_dir, transform=None) 
+    # 创建开启过采样的训练集对象
+    train_ds_obj = MagnesiumDataset(
+        data_dir, 
+        transform=data_transforms['train']
+    )
+    
+    # 创建纯净的测试集对象 (不要过采样)
+    test_ds_obj  = MagnesiumDataset(
+        data_dir, 
+        transform=data_transforms['test']
+    )
+    
+    train_dataset = Subset(train_ds_obj, train_idx)
+    test_dataset  = Subset(test_ds_obj, test_idx)
 
-    if len(base_ds) > 0:
-        # 🟢 2. 使用平衡划分获取基础索引 (此时不包含复制品)
-        train_idx, test_idx = create_balanced_split(base_ds, split_ratio=0.2)
-        
-        # 🟢 3. 创建开启过采样的训练集对象
-        train_ds_obj = MagnesiumDataset(
-            data_dir, 
-            transform=data_transforms['train']
-        )
-        
-        # 创建纯净的测试集对象 (不要过采样)
-        test_ds_obj  = MagnesiumDataset(
-            data_dir, 
-            transform=data_transforms['test']
-        )
-        
-        train_dataset = Subset(train_ds_obj, train_idx)
-        test_dataset  = Subset(test_ds_obj, test_idx)
+    train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True)
+    test_loader = DataLoader(test_dataset, batch_size=16, shuffle=False)
 
-        train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True)
-        test_loader = DataLoader(test_dataset, batch_size=16, shuffle=False)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print(f"Device: {device}")
 
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        print(f"Device: {device}")
+    model = HybridResNet().to(device)
+    
+    # 使用高温加权 Huber Loss
+    criterion = WeightedHuberLoss(delta=1.0, high_temp_thresh=400.0, high_weight=2)
+    
+    optimizer = optim.Adam(model.parameters(), lr=0.0005) 
+    num_epochs = 200
+    scheduler = CosineAnnealingLR(optimizer, T_max=num_epochs, eta_min=1e-6)
 
-        model = HybridResNet().to(device)
-        
-        # 使用高温加权 Huber Loss
-        criterion = WeightedHuberLoss(delta=1.0, high_temp_thresh=400.0, high_weight=2)
-        
-        optimizer = optim.Adam(model.parameters(), lr=0.0005) 
-        num_epochs = 200
-        scheduler = CosineAnnealingLR(optimizer, T_max=num_epochs, eta_min=1e-6)
+    trained_model, train_hist, test_hist = train_model(
+        model, train_loader, test_loader, 
+        criterion, optimizer, scheduler, 
+        num_epochs=num_epochs
+    )
 
-        trained_model, train_hist, test_hist = train_model(
-            model, train_loader, test_loader, 
-            criterion, optimizer, scheduler, 
-            num_epochs=num_epochs
-        )
+    save_path = 'magnesium_hybrid_final_model.pth'
+    torch.save(trained_model.state_dict(), save_path)
+    print(f" Model saved to: {save_path}")
 
-        save_path = 'magnesium_hybrid_final_model.pth'
-        torch.save(trained_model.state_dict(), save_path)
-        print(f"💾 Model saved to: {save_path}")
-
-        # 运行分析
-        model.load_state_dict(torch.load(save_path))
-        analyze_bad_cases(model, test_loader, device, top_k=15)
-        
-    else:
-        print("❌ 错误：未找到图片，请检查路径！")
+    # 运行分析
+    model.load_state_dict(torch.load(save_path))
+    analyze_bad_cases(model, test_loader, device, top_k=15)
+    
+else:
+    print(" 错误：未找到图片，请检查路径！")

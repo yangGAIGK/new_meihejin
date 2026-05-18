@@ -9,7 +9,7 @@ from flask import Blueprint, request, jsonify
 from collections import OrderedDict
 from flask_cors import CORS
 
-# --- Try importing DeepCrack model ---
+# Try importing DeepCrack model
 try:
     from model.deepcrack import DeepCrack
 except ImportError:
@@ -18,20 +18,20 @@ except ImportError:
     print("并且此脚本与 'model' 目录在同一父目录下。")
     exit()
 
-# --- Configuration ---
+# Configuration
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_FILE_PATH = os.path.join(SCRIPT_DIR, 'checkpoints', '__epoch(12)_0000279_2024-05-06-10-48-32.pth')  # Ensure this path is correct
 BINARY_THRESHOLD = 0.5
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'bmp', 'tif', 'tiff'}
 CONTOUR_MERGE_MAX_DISTANCE = 50  # Max distance for merging contours
 
-# --- Global Variables ---
+# Global Variables
 bp4 = Blueprint('app4', __name__)
 device = None
 model = None
 CORS(bp4)  # Enable CORS
 
-# --- Helper Functions ---
+# Helper Functions
 
 def allowed_file(filename):
     """Checks if the file extension is allowed"""
@@ -46,14 +46,11 @@ def threshold_matrix(matrix, threshold_value):
     return binary_matrix
 
 def preprocess_image_bytes(image_bytes, device):
-    """Loads image from bytes and preprocesses"""
     try:
         nparr = np.frombuffer(image_bytes, np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)  # Load as color initially
         if img is None:
-            print("Warning: Could not decode image from provided bytes.")
             return None
-        # --- IMPORTANT: Adjust preprocessing if your model expects different input ---
         # Resize image to 512x512 to match model input requirements
         img = cv2.resize(img, (512, 512))
         # Assuming model expects BGR, float32, normalized [0, 1]
@@ -67,7 +64,6 @@ def preprocess_image_bytes(image_bytes, device):
         return None
 
 def load_model(model_path, device):
-    """Loads the DeepCrack model"""
     global model
     print(f"Attempting to load model from: {model_path}")
     try:
@@ -82,14 +78,7 @@ def load_model(model_path, device):
             print(f"Error: Model file not found at '{model_path}'")
             return False
 
-        # Try loading with weights_only first for security
-        try:
-            state_dict = torch.load(model_path, map_location=device, weights_only=True)
-            print("Model loaded using weights_only=True.")
-        except Exception as e_safe:
-            print(f"Warning: weights_only=True loading failed ({e_safe}). Falling back to default torch.load...")
-            state_dict = torch.load(model_path, map_location=device)
-            print("Warning: Model loaded using default torch.load. Ensure the model source is trusted.")
+        state_dict = torch.load(model_path, map_location=device)
 
         # Handle potential 'module.' prefix mismatch
         is_model_parallel = isinstance(local_model, torch.nn.DataParallel)
@@ -121,7 +110,7 @@ def load_model(model_path, device):
         print(f"Error during model construction or loading: {e}")
         return False
 
-# --- Contour Analysis Functions ---
+# Contour Analysis Functions
 
 def distance_between_contours(cnt1, cnt2):
     """Calculates the minimum distance between two contours."""
@@ -129,7 +118,7 @@ def distance_between_contours(cnt1, cnt2):
     points1 = np.squeeze(cnt1)
     points2 = np.squeeze(cnt2)
 
-    # Handle cases where squeeze might result in a single point (not an array)
+    # Handle cases where squeeze might res in a single point (not an array)
     if points1.ndim == 1: points1 = np.array([points1])
     if points2.ndim == 1: points2 = np.array([points2])
     if points1.size == 0 or points2.size == 0: return float('inf')  # Handle empty contours
@@ -229,7 +218,7 @@ def analyze_binary_image(binary_image_np, max_distance=50):
         return {"error": f"Failed during contour merging: {e}"}
 
     # Calculate properties for merged contours
-    result = {
+    res = {
         "crack_count": len(merged_contours),
         "crack_info": []
     }
@@ -254,14 +243,14 @@ def analyze_binary_image(binary_image_np, max_distance=50):
                 "perimeter": float(perimeter),
                 "length": int(length) #Add crack length
             }
-            result["crack_info"].append(crack_info)
+            res["crack_info"].append(crack_info)
         except Exception as e:
             print(f"Error calculating properties for contour {i+1}: {e}")
             continue
 
-    return result
+    return res
 
-# --- Flask API Endpoint (Combined) ---
+# Flask API Endpoint (Combined)
 
 @bp4.route('/imagepredict', methods=['POST'])
 def predict_and_analyze_api():
@@ -361,7 +350,7 @@ def predict_and_analyze_api():
         traceback.print_exc()
         return jsonify({"error": "An unexpected internal server error occurred."}), 500
 
-# --- Main Execution ---
+# Main Execution
 def init_bp4():
     """
     初始化 bp4，加载模型并返回 Blueprint 实例。

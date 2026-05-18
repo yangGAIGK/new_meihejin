@@ -53,8 +53,8 @@
     <!-- 分页器 -->
     <div class="pagination-container" v-if="total > 0">
       <el-pagination
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
+          @size-change="changeSize"
+          @current-change="changePage"
           :current-page="currentPage"
           :page-sizes="[10, 20, 50, 100]"
           :page-size="pageSize"
@@ -86,15 +86,15 @@ export default {
       this.loading = true;
       try {
         // 从 localStorage 获取 JWT token
-        const token = localStorage.getItem("Authorization"); // 获取 token
+let token = localStorage.getItem("Authorization"); // 获取 token
         if (!token) {
-          this.$message.error("请先登录");
+          this.$message.err("请先登录");
           this.loading = false;
           return;
         }
 
         // 发送请求，获取历史记录，确保 Authorization 头包含 token
-        const response = await axios.post(
+let res = await axios.post(
             "http://localhost:8080/PSOrecords",
             {
               page: this.currentPage,
@@ -107,9 +107,9 @@ export default {
             }
         );
 
-        if (response.data.code === 1) {
+        if (res.data.code === 1) {
           // 移除 createUser 和 id 字段
-          this.table = response.data.data.records.map(record => {
+          this.table = res.data.data.records.map(record => {
             const { createUser, id, ...rest } = record;
             return {
               ...rest,
@@ -117,17 +117,17 @@ export default {
               updateTime: record.updateTime ? record.updateTime.replace("T", " ") : null,
             };
           }) || [];
-          this.total = response.data.data.total || 0;
+          this.total = res.data.data.total || 0;
           this.visual = true;
         } else {
-          this.$message.error(response.data.msg || "获取历史记录失败");
+          this.$message.err(res.data.msg || "获取历史记录失败");
           this.table = [];
           this.total = 0;
           this.visual = false;
         }
-      } catch (error) {
-        console.error("获取历史记录失败：", error);
-        this.$message.error("网络错误，请稍后再试");
+      } catch (err) {
+        console.err("获取历史记录失败：", err);
+        this.$message.err("网络错误，请稍后再试");
         this.visual = false;
       } finally {
         this.loading = false;
@@ -135,13 +135,13 @@ export default {
     },
 
     // 每页显示条数变化时的处理函数
-    handleSizeChange(newSize) {
+    changeSize(newSize) {
       this.pageSize = newSize;
       this.fetchHistoryData();
     },
 
     // 当前页码变化时的处理函数
-    handleCurrentChange(newPage) {
+    changePage(newPage) {
       this.currentPage = newPage;
       this.fetchHistoryData();
     },
@@ -149,23 +149,23 @@ export default {
     // 应用按钮点击事件
     async apply(row) {
       // 从 sessionStorage 获取 tableData
-      const tableData = JSON.parse(sessionStorage.getItem("tableData") || "[]");
+let tableData = JSON.parse(sessionStorage.getItem("tableData") || "[]");
       console.log("Table Data from sessionStorage:", tableData); // 调试输出
 
       // 检查 tableData 是否为空
       if (tableData.length === 0) {
-        this.$message.error("用户输入数据为空！");
+        this.$message.err("用户输入数据为空！");
         return;
       }
 
       // 将每个项变为字典格式，包含 aveLength 和 lisanValue
-      const userInput = tableData.map((item) => ({
+let userInput = tableData.map((item) => ({
         aveLength: item.aveLength, // 从 tableData 获取 aveLength
         lisanValue: item.lisanValue, // 从 tableData 获取 lisanValue
       }));
 
       // 组合表格数据和 sessionStorage 数据，构建 JSON 格式
-      const requestData = {
+let requestData = {
         modelParameters: {
           maxNum: row.maxNum,
           topValue: row.topValue,
@@ -182,18 +182,18 @@ export default {
 
       try {
         // 调用 API 并传递数据
-        const response = await axios.post(
+let res = await axios.post(
             "http://127.0.0.1:5000/psopredict",
             requestData
         );
-        console.log("API Response:", response.data);
+        console.log("API Response:", res.data);
 
         // 检查是否成功
-        if (response.data.code === 1) {
-          const predictions = response.data.data; // 获取预测结果
+        if (res.data.code === 1) {
+let predictions = res.data.data; // 获取预测结果
 
           // 组合数据成指定格式
-          const combinedData = userInput.map((input, index) => ({
+let combinedData = userInput.map((input, index) => ({
             ...input, // 包含 aveLength 和 lisanValue
             ...predictions[index], // 包含 hardness, yield_strength, strength_extension
             maxNum: row.maxNum,
@@ -210,11 +210,11 @@ export default {
           // 发送到后端存储
           await this.sendDataToBackend(combinedData);
         } else {
-          this.$message.error(response.data.msg || "预测失败！");
+          this.$message.err(res.data.msg || "预测失败！");
         }
-      } catch (error) {
-        console.error("Error processing data:", error);
-        this.$message.error("处理数据或发送到后端时出错");
+      } catch (err) {
+        console.err("Error processing data:", err);
+        this.$message.err("处理数据或发送到后端时出错");
       }
     },
 
@@ -222,12 +222,12 @@ export default {
     async sendDataToBackend(data) {
       try {
         // 从 localStorage 获取 JWT token
-        const token = localStorage.getItem("Authorization"); // 获取 token
+let token = localStorage.getItem("Authorization"); // 获取 token
         if (!token) {
-          this.$message.error("请先登录");
+          this.$message.err("请先登录");
           return;
         }
-        const response = await axios.post(
+let res = await axios.post(
             "http://localhost:8080/psoparameter",
             data,
             {
@@ -237,14 +237,14 @@ export default {
             }
         );
 
-        if (response.data.code === 1) {
+        if (res.data.code === 1) {
           this.$message.success("数据保存成功！");
         } else {
-          this.$message.error(response.data.msg || "数据保存失败！");
+          this.$message.err(res.data.msg || "数据保存失败！");
         }
-      } catch (error) {
-        console.error("Backend API Error:", error);
-        this.$message.error("请求后端API失败，请稍后再试");
+      } catch (err) {
+        console.err("Backend API Error:", err);
+        this.$message.err("请求后端API失败，请稍后再试");
       }
     },
 

@@ -57,4 +57,4 @@ public interface UserMapper {
     // 管理员：删除用户
     @Delete("DELETE FROM user WHERE uid = #{uid}")
     int deleteUser(@Param("uid") String uid);
-}
+}

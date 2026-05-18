@@ -164,9 +164,10 @@ class DeepCrack(nn.Module):
         return output, fuse5, fuse4, fuse3, fuse2, fuse1
 
 
-if __name__ == '__main__':
-    inp = torch.randn((1, 3, 512, 512))
+# execute directly
 
-    model = DeepCrack()
+inp = torch.randn((1, 3, 512, 512))
 
-    out = model(inp)
+model = DeepCrack()
+
+out = model(inp)

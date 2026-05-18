@@ -27,11 +27,11 @@ public class LogAspect {
     @Autowired
     private OperateLogMapper operateLogMapper;
     @Autowired
-    private HttpServletRequest request;
+    private HttpServletRequest req;
     @Around("@annotation(com.platform.magnesium_alloy_platform.anno.Log)")
     public Object recordLog(ProceedingJoinPoint joinPoint) throws  Throwable{
         //获取请求头中的jwt令牌并解析，获得当前操作员的ID
-        String jwt = request.getHeader("Authorization");
+        String jwt = req.getHeader("Authorization");
         Claims claims = JwtUtil.parseJWT(jwt);
         Integer operateUser = (Integer) claims.get("id");
         LocalDateTime operateTime = LocalDateTime.now();
@@ -40,16 +40,16 @@ public class LogAspect {
         Object[] args = joinPoint.getArgs();
         String methodParams = Arrays.toString(args);
         Long begin = System.currentTimeMillis();
-        Object result = joinPoint.proceed();
+        Object res = joinPoint.proceed();
         Long end = System.currentTimeMillis();
-        String returnValue = JSONObject.toJSONString(result);
+        String returnValue = JSONObject.toJSONString(res);
         Long costTime = end - begin;
         //封装操作员信息
         OperateLog operateLog = new OperateLog(null,operateUser,operateTime,className,methodName,methodParams,returnValue,costTime);
         //插入操作员信息
         operateLogMapper.insert(operateLog);
         //返回操作结果
-        return result;
+        return res;
     }
 }
 

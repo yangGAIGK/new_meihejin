@@ -28,9 +28,9 @@ public class GAParameterServiceImpl implements GAParameterService {
         Integer total = gaParameterMapper.countGAParameters(createUser);  // countGAParameters 返回 Integer 类型
 
         // 封装返回数据
-        Map<String, Object> result = new HashMap<>();
-        result.put("total", total.longValue()); // 确保 total 是 Long 类型
-        result.put("rows", parameters); // 当前页的数据列表
-        return result;
+        Map<String, Object> res = new HashMap<>();
+        res.put("total", total.longValue()); // 确保 total 是 Long 类型
+        res.put("rows", parameters); // 当前页的数据列表
+        return res;
     }
 }

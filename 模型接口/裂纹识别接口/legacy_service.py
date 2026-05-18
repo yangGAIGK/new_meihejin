@@ -8,7 +8,7 @@ from sklearn.preprocessing import MinMaxScaler
 bp2 = Blueprint('app2', __name__)
 CORS(bp2)
 
-# ====================== 辅助函数 ======================
+# --- 辅助函数 ======================
 def selection(position, cost, swarmSize, N):
     newpop = np.zeros((swarmSize, N))
     totalfit = np.sum(cost)
@@ -59,7 +59,7 @@ def fitness(x, inputnum, hiddennum, outputnum, inputn, outputn):
     pred = neural_network(x, inputnum, hiddennum, outputnum, inputn)
     return np.linalg.norm(pred - outputn)
 
-# ====================== 主程序及预测函数 ======================
+# --- 主程序及预测函数 ======================
 def train_model(input_data, output_data, maxNum, swarmSize, lowValue, topValue, individualFactor, groupFactor, inertiaFactor):
     inputnum = 2
     hiddennum = 6
@@ -161,14 +161,14 @@ def psopredict():
             lisanValue = input_val['lisanValue']
             hardness, yield_strength, strength_extension = predict_func(aveLength, lisanValue)
             # 合并模型参数和预测结果
-            result = {
+            res = {
                 **model_parameters,  # 添加模型参数
                 **input_val,         # 添加用户输入
                 'hardness': hardness,
                 'yield_strength': yield_strength,
                 'strength_extension': strength_extension
             }
-            results.append(result)
+            results.append(res)
 
         # 返回结果，包含 code 和 data
         return jsonify({

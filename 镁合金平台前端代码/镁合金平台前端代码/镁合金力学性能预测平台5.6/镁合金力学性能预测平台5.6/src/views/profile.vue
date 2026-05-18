@@ -241,24 +241,24 @@ export default {
         if (this.isAdmin) {
           await this.fetchUserList();
         }
-      } catch (error) {
-        console.error("初始化失败:", error);
+      } catch (err) {
+        console.err("初始化失败:", err);
       } finally {
         this.loading = false;
       }
     },
 
     getAuthorization() {
-      const token = localStorage.getItem("Authorization");
+let token = localStorage.getItem("Authorization");
       console.log("当前token:", token);
       return token;
     },
 
     checkLoginStatus() {
       return new Promise((resolve, reject) => {
-        const token = localStorage.getItem("Authorization");
+let token = localStorage.getItem("Authorization");
         if (!token) {
-          this.$message.error("未登录，请先登录！");
+          this.$message.err("未登录，请先登录！");
           this.$router.push("/login");
           reject(new Error("未登录"));
         } else {
@@ -269,13 +269,13 @@ export default {
 
     async fetchUserInfo() {
       try {
-        const token = this.getAuthorization();
-        const response = await axios.get("http://localhost:8080/user/info", {
+let token = this.getAuthorization();
+let res = await axios.get("http://localhost:8080/user/info", {
           headers: { Authorization: token },
         });
 
-        if (response.data && response.data.username) {
-          let avatarUrl = response.data.UserUrl || this.defaultAvatar; // 使用 UserUrl
+        if (res.data && res.data.username) {
+          let avatarUrl = res.data.UserUrl || this.defaultAvatar; // 使用 UserUrl
           if (avatarUrl && !avatarUrl.startsWith("http")) {
             // 处理后端返回的URL格式，确保是完整URL
             if (avatarUrl.startsWith("//")) {
@@ -286,7 +286,7 @@ export default {
           }
 
           // 添加时间戳防止缓存
-          const fullAvatarUrl = avatarUrl + "?t=" + new Date().getTime();
+let fullAvatarUrl = avatarUrl + "?t=" + new Date().getTime();
 
           // 更新组件中的头像
           this.profile.UserUrl = fullAvatarUrl;
@@ -294,18 +294,18 @@ export default {
           // 更新Vuex中的头像
           this.updateAvatar(fullAvatarUrl);
 
-          this.profile.username = response.data.username;
-          this.profile.email = response.data.email || "";
-          this.profile.phone = response.data.phone || "";
+          this.profile.username = res.data.username;
+          this.profile.email = res.data.email || "";
+          this.profile.phone = res.data.phone || "";
           // 补存 uid 和 role，确保管理员功能和登录态检测正常
-          if (response.data.uid) localStorage.setItem('uid', response.data.uid);
-          if (response.data.role !== undefined) localStorage.setItem('role', response.data.role);
+          if (res.data.uid) localStorage.setItem('uid', res.data.uid);
+          if (res.data.role !== undefined) localStorage.setItem('role', res.data.role);
           this.$message.success("更新成功");
         } else {
           throw new Error("获取用户信息失败");
         }
-      } catch (error) {
-        console.error("获取用户信息失败:", error);
+      } catch (err) {
+        console.err("获取用户信息失败:", err);
         this.profile.UserUrl = this.defaultAvatar;
         // 不强制跳转登录，仅提示用户，避免 token 短暂失效导致意外退出
         this.$message.warning("获取用户信息失败，部分数据可能无法显示");
@@ -313,15 +313,15 @@ export default {
     },
 
     beforeAvatarUpload(file) {
-      const isJPG = file.type === "image/jpeg";
-      const isLt2M = file.size / 1024 / 1024 < 2;
+let isJPG = file.type === "image/jpeg";
+let isLt2M = file.size / 1024 / 1024 < 2;
 
       if (!isJPG) {
-        this.$message.error("上传头像图片只能是 JPG 格式!");
+        this.$message.err("上传头像图片只能是 JPG 格式!");
         return false;
       }
       if (!isLt2M) {
-        this.$message.error("上传头像图片大小不能超过 2MB!");
+        this.$message.err("上传头像图片大小不能超过 2MB!");
         return false;
       }
       return true;
@@ -330,10 +330,9 @@ export default {
     async uploadAvatar({ file }) {
       try {
         this.loading = true;
-        const formData = new FormData();
+let formData = new FormData();
         formData.append("file", file);
-
-        const response = await axios.post(
+let res = await axios.post(
             "http://localhost:8080/user/upload",
             formData,
             {
@@ -344,8 +343,8 @@ export default {
             }
         );
 
-        if (response.data && response.data.code === 1) {
-          let avatarUrl = response.data.data;
+        if (res.data && res.data.code === 1) {
+          let avatarUrl = res.data.data;
           if (!avatarUrl.startsWith("http")) {
             // 处理后端返回的URL格式，确保是完整URL
             if (avatarUrl.startsWith("//")) {
@@ -356,7 +355,7 @@ export default {
           }
 
           // 添加时间戳防止缓存
-          const fullAvatarUrl = avatarUrl + "?t=" + new Date().getTime();
+let fullAvatarUrl = avatarUrl + "?t=" + new Date().getTime();
 
           // 更新组件中的头像
           this.profile.UserUrl = fullAvatarUrl;
@@ -366,18 +365,18 @@ export default {
 
           this.$message.success("头像上传成功");
         } else {
-          const errorMsg = response.data && response.data.msg ? response.data.msg : "头像上传失败";
-          this.$message.error(errorMsg);
+let errorMsg = res.data && res.data.msg ? res.data.msg : "头像上传失败";
+          this.$message.err(errorMsg);
         }
-      } catch (error) {
-        console.error("头像上传失败：", error);
+      } catch (err) {
+        console.err("头像上传失败：", err);
         let errorMsg = "头像上传失败，请重试";
-        if (error.response) {
-          errorMsg = error.response.data.msg || errorMsg;
+        if (err.res) {
+          errorMsg = err.res.data.msg || errorMsg;
         }
-        this.$message.error(errorMsg);
+        this.$message.err(errorMsg);
 
-        if (error.response?.status === 401) {
+        if (err.res?.status === 401) {
           this.$router.push("/login");
         }
       } finally {
@@ -396,10 +395,10 @@ export default {
     async submitForm() {
       try {
         this.loading = true;
-        const valid = await this.$refs.profileForm.validate();
+let valid = await this.$refs.profileForm.validate();
         if (valid) {
-          const token = this.getAuthorization();
-          const updateData = {
+let token = this.getAuthorization();
+let updateData = {
             username: this.profile.username,
             UserUrl: this.profile.UserUrl.split("?")[0], // 移除时间戳
           };
@@ -417,19 +416,19 @@ export default {
           this.$message.success("更新成功");
           // 如果需要，可以在这里刷新用户信息
         } else {
-          this.$message.error("表单验证失败");
+          this.$message.err("表单验证失败");
         }
-      } catch (error) {
-        console.error("修改失败：", error);
-        if (error.response?.status === 401) {
-          this.$message.error("登录已过期，请重新登录");
+      } catch (err) {
+        console.err("修改失败：", err);
+        if (err.res?.status === 401) {
+          this.$message.err("登录已过期，请重新登录");
           this.$router.push("/login");
         } else {
-          const errorMessage =
-              `修改失败，状态码: ${error.response?.status}，错误信息: ${
-                  error.response?.data?.msg || "未知错误"
+let errorMessage =
+              `修改失败，状态码: ${err.res?.status}，错误信息: ${
+                  err.res?.data?.msg || "未知错误"
               }`;
-          this.$message.error(errorMessage);
+          this.$message.err(errorMessage);
         }
       } finally {
         this.loading = false;
@@ -443,14 +442,13 @@ export default {
     async submitPasswordForm() {
       try {
         this.loading = true;
-        const valid = await this.$refs.passwordForm.validate();
+let valid = await this.$refs.passwordForm.validate();
         if (valid) {
-          const token = this.getAuthorization();
-          const headers = {
+let token = this.getAuthorization();
+let headers = {
             Authorization: token,
           };
-
-          const updateData = {
+let updateData = {
             username: this.profile.username,
             old_pwd: this.passwordForm.old_pwd,
             new_pwd: this.passwordForm.new_pwd,
@@ -458,23 +456,22 @@ export default {
 
           // 验证绑定的邮箱和手机号
           if (this.passwordForm.email !== this.profile.email || this.passwordForm.phone !== this.profile.phone) {
-            this.$message.error("邮箱或手机号验证不通过，请核对后重试");
+            this.$message.err("邮箱或手机号验证不通过，请核对后重试");
             return;
           }
 
           // 检查新密码是否与旧密码相同
           if (this.passwordForm.new_pwd === this.passwordForm.old_pwd) {
-            this.$message.error("密码不能和旧密码相同，请重新输入");
+            this.$message.err("密码不能和旧密码相同，请重新输入");
             return;
           }
-
-          const response = await axios.put(
+let res = await axios.put(
               "http://localhost:8080/user/updatePwd",
               updateData,
               { headers }
           );
 
-          if (response.data.code === 1) {
+          if (res.data.code === 1) {
             this.$message.success("更新成功");
             this.passwordDialogVisible = false;
             // 清空表单
@@ -486,22 +483,22 @@ export default {
               re_pwd: "",
             };
           } else {
-            this.$message.error(response.data.msg || "密码修改失败");
+            this.$message.err(res.data.msg || "密码修改失败");
           }
         } else {
-          this.$message.error("表单验证失败");
+          this.$message.err("表单验证失败");
         }
-      } catch (error) {
-        console.error("密码修改失败：", error);
-        if (error.response?.status === 401) {
-          this.$message.error("登录已过期，请重新登录");
+      } catch (err) {
+        console.err("密码修改失败：", err);
+        if (err.res?.status === 401) {
+          this.$message.err("登录已过期，请重新登录");
           this.$router.push("/login");
         } else {
-          const errorMessage =
-              `密码修改失败，状态码: ${error.response?.status}，错误信息: ${
-                  error.response?.data?.msg || "未知错误"
+let errorMessage =
+              `密码修改失败，状态码: ${err.res?.status}，错误信息: ${
+                  err.res?.data?.msg || "未知错误"
               }`;
-          this.$message.error(errorMessage);
+          this.$message.err(errorMessage);
         }
       } finally {
         this.loading = false;
@@ -519,16 +516,16 @@ export default {
     async fetchUserList() {
       this.userLoading = true;
       try {
-        const response = await axios.get("http://localhost:8080/admin/users", {
+let res = await axios.get("http://localhost:8080/admin/users", {
           headers: { Authorization: this.getAuthorization() }
         });
-        if (response.data.code === 1) {
-          this.userList = response.data.data;
+        if (res.data.code === 1) {
+          this.userList = res.data.data;
         } else {
-          this.$message.error(response.data.msg || "获取用户列表失败");
+          this.$message.err(res.data.msg || "获取用户列表失败");
         }
-      } catch (error) {
-        console.error("获取用户列表失败:", error);
+      } catch (err) {
+        console.err("获取用户列表失败:", err);
       } finally {
         this.userLoading = false;
       }
@@ -536,17 +533,17 @@ export default {
 
     async deleteUser(uid) {
       try {
-        const response = await axios.delete(`http://localhost:8080/admin/user/${uid}`, {
+let res = await axios.delete(`http://localhost:8080/admin/user/${uid}`, {
           headers: { Authorization: this.getAuthorization() }
         });
-        if (response.data.code === 1) {
+        if (res.data.code === 1) {
           this.$message.success("更新成功");
           this.fetchUserList(); // 刷新列表
         } else {
-          this.$message.error(response.data.msg || "删除失败");
+          this.$message.err(res.data.msg || "删除失败");
         }
-      } catch (error) {
-        this.$message.error("删除用户请求失败");
+      } catch (err) {
+        this.$message.err("删除用户请求失败");
       }
     },
 

@@ -16,10 +16,10 @@ public class PSOBP_HistoryController {
     private PSOBP_HistoryService psobpHistoryService;
 
     @DeleteMapping("/delete")
-    public ResultT<String> deleteByIds(@RequestBody Map<String, Object> request) {
+    public ResultT<String> deleteByIds(@RequestBody Map<String, Object> req) {
         try {
             // 从 Map 中提取 ids 字段
-            List<Integer> ids = (List<Integer>) request.get("ids");
+            List<Integer> ids = (List<Integer>) req.get("ids");
             if (ids == null || ids.isEmpty()) {
                 return new ResultT<>(0, "No IDs provided", null);
             }

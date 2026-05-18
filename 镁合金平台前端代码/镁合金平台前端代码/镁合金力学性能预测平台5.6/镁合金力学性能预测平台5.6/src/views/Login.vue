@@ -152,13 +152,13 @@
 import axios from 'axios';
 
 // 密码强度的正则，强行匹配这几个硬性字符
-const PWD_STRENGTH_RULE = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,16}$/;
+let PWD_STRENGTH_RULE = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,16}$/;
 
 export default {
   name: 'Login',
   data() {
     // 随性写的局部表单校验函数，不搞那么死板
-    const chk_pwd_strength = (rule_item, val, cb) => {
+let chk_pwd_strength = (rule_item, val, cb) => {
       if (!val) {
         return cb(new Error('请输入密码'));
       }
@@ -170,8 +170,7 @@ export default {
       }
       cb();
     };
-
-    const chk_double_pwd = (rule_item, val, cb) => {
+let chk_double_pwd = (rule_item, val, cb) => {
       if (!val) {
         return cb(new Error('请再次输入密码'));
       }
@@ -182,8 +181,7 @@ export default {
       }
       cb();
     };
-
-    const chk_reset_double_pwd = (rule_item, val, cb) => {
+let chk_reset_double_pwd = (rule_item, val, cb) => {
       if (!val) {
         return cb(new Error('请再次输入新密码'));
       }
@@ -288,7 +286,7 @@ export default {
           const { code, msg, data } = res.data;
           
           if (code === 1) {
-            const token_str = data;
+let token_str = data;
             // 本地缓存塞入 token
             window.localStorage.setItem('Authorization', token_str);
             
@@ -296,7 +294,7 @@ export default {
             axios.get('http://localhost:8080/user/info', {
               headers: { Authorization: token_str }
             }).then(info_res => {
-              const u_info = info_res.data;
+let u_info = info_res.data;
               if (u_info.uid) {
                 localStorage.setItem('uid', u_info.uid);
               }
@@ -306,7 +304,7 @@ export default {
             }).catch(() => {});
             
             // 搞个全屏遮罩加载特效，假装正在跑测温预测的逻辑
-            const load_eff = this.$loading({ lock: true, text: '正在登录...', background: 'rgba(0,0,0,0.7)' });
+let load_eff = this.$loading({ lock: true, text: '正在登录...', background: 'rgba(0,0,0,0.7)' });
             
             setTimeout(() => {
               this.$router.push('/tempPredictSingle');
@@ -315,12 +313,12 @@ export default {
             
           } else if (code === -1) {
             // 被锁定次数超了
-            this.$message.error(msg);
+            this.$message.err(msg);
           } else {
             this.$message.warning(msg);
           }
         }).catch(err => {
-          this.$message.error('登录失败：' + err.message);
+          this.$message.err('登录失败：' + err.message);
         }).finally(() => {
           this.loading_login = false;
         });
@@ -331,12 +329,12 @@ export default {
     async go_admin_login() {
       // 简单判个空，省得调接口报错
       if (!this.admin_usr_data.username || !this.admin_usr_data.password) {
-        this.$message.error('请输入管理员账号和密码');
+        this.$message.err('请输入管理员账号和密码');
         return;
       }
 
       try {
-        const resp = await axios.post("http://localhost:8080/admin/login", {
+let resp = await axios.post("http://localhost:8080/admin/login", {
           username: this.admin_usr_data.username,
           password: this.admin_usr_data.password
         });
@@ -353,10 +351,10 @@ export default {
             this.$router.push({ name: 'main' });
           }, 800);
         } else {
-          this.$message.error(resp.data.msg || '管理员账号或密码错误');
+          this.$message.err(resp.data.msg || '管理员账号或密码错误');
         }
       } catch (err) {
-        this.$message.error('网络错误，管理员登录失败，请检查后端服务');
+        this.$message.err('网络错误，管理员登录失败，请检查后端服务');
       }
     },
 
@@ -378,10 +376,10 @@ export default {
             this.$message.success('注册成功，请登录');
             this.mode = 'user';
           } else {
-            this.$message.error(res.data.msg || '注册失败');
+            this.$message.err(res.data.msg || '注册失败');
           }
         }).catch(err => {
-          this.$message.error('注册失败：' + err.message);
+          this.$message.err('注册失败：' + err.message);
         }).finally(() => {
           this.loading_reg = false;
         });
@@ -404,10 +402,10 @@ export default {
             this.forgot_step = 2; // 跳到第二步去设新密码
             this.$message.success('身份验证通过，请设置新密码');
           } else {
-            this.$message.error(res.data.msg || '邮箱或手机号不匹配');
+            this.$message.err(res.data.msg || '邮箱或手机号不匹配');
           }
         }).catch(err => {
-          this.$message.error('验证失败：' + err.message);
+          this.$message.err('验证失败：' + err.message);
         }).finally(() => {
           this.loading_verify = false;
         });
@@ -429,10 +427,10 @@ export default {
             this.$message.success('密码重置成功，请重新登录');
             this.mode = 'user';
           } else {
-            this.$message.error(res.data.msg || '密码重置失败');
+            this.$message.err(res.data.msg || '密码重置失败');
           }
         }).catch(err => {
-          this.$message.error('重置失败：' + err.message);
+          this.$message.err('重置失败：' + err.message);
         }).finally(() => {
           this.loading_reset = false;
         });

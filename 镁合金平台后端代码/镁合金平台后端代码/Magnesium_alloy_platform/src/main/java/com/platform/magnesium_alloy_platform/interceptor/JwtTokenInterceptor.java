@@ -12,18 +12,18 @@ import javax.servlet.http.HttpServletResponse;
 @Component
 public class JwtTokenInterceptor implements HandlerInterceptor {
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        String url = request.getRequestURL().toString();
+    public boolean preHandle(HttpServletRequest req, HttpServletResponse resp, Object handler) throws Exception {
+        String url = req.getRequestURL().toString();
         if (url.contains("login") ||url.contains("registerservlet")){
             return true;
         }
-        String token = request.getHeader("Authorization");
+        String token = req.getHeader("Authorization");
 //        if(!(StringUtils.hasLength(token))){
 //            log.info("令牌不存在");
-//            Result result = Result.error("NOT_LOGIN");
-//            String json = JSONObject.toJSONString(result);
-//            response.setContentType("application/json;charset=utf-8");
-//            response.getWriter().write(json);
+//            Result res = Result.error("NOT_LOGIN");
+//            String json = JSONObject.toJSONString(res);
+//            resp.setContentType("application/json;charset=utf-8");
+//            resp.getWriter().write(json);
 //            return false;
 //        }
 //        Map<String,Object> claims = JwtUtil.parseJWT(token);
@@ -31,7 +31,7 @@ public class JwtTokenInterceptor implements HandlerInterceptor {
         return true;
     }
     @Override
-    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
+    public void afterCompletion(HttpServletRequest req, HttpServletResponse resp, Object handler, Exception ex) throws Exception {
         ThreadLocalUtil.remove();
     }
 }

@@ -215,8 +215,8 @@
     <!-- 分页组件 -->
     <el-pagination
         v-if="total > 0"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
+        @size-change="changeSize"
+        @current-change="changePage"
         :current-page="currentPage"
         :page-sizes="[10, 20, 50, 100]"
         :page-size="pageSize"
@@ -266,14 +266,13 @@ export default {
     async fetchHistoryData() {
       this.loading = true;
       try {
-        const token = localStorage.getItem('Authorization');
+let token = localStorage.getItem('Authorization');
         if (!token) {
-          this.$message.error('请先登录');
+          this.$message.err('请先登录');
           this.loading = false;
           return;
         }
-
-        const response = await axios.post(
+let res = await axios.post(
             'http://localhost:8080/psobphistory',
             {
               page: 1,
@@ -286,24 +285,24 @@ export default {
             }
         );
 
-        if (response.data.code === 1) {
+        if (res.data.code === 1) {
           // 保存原始数据
-          this.originalTableData = response.data.data.records || [];
-          this.filteredTable = response.data.data.records || [];
-          this.total = response.data.data.total || 0;
+          this.originalTableData = res.data.data.records || [];
+          this.filteredTable = res.data.data.records || [];
+          this.total = res.data.data.total || 0;
           this.visual = true;
           this.table = this.processTableData(this.filteredTable); // 处理数据以隐藏 ID 和 UID
           this.filterData();
         } else {
-          this.$message.error(response.data.msg || '获取历史记录失败');
+          this.$message.err(res.data.msg || '获取历史记录失败');
           this.originalTableData = [];
           this.filteredTable = [];
           this.total = 0;
           this.visual = false;
         }
-      } catch (error) {
-        console.error('获取历史记录失败：', error);
-        this.$message.error('网络错误，请稍后再试');
+      } catch (err) {
+        console.err('获取历史记录失败：', err);
+        this.$message.err('网络错误，请稍后再试');
         this.visual = false;
       } finally {
         this.loading = false;
@@ -371,14 +370,14 @@ export default {
       this.table = this.processTableData(filteredData.slice(0, this.pageSize));
       this.currentPage = 1;
     },
-    handleSizeChange(newSize) {
+    changeSize(newSize) {
       this.pageSize = newSize;
       this.filterData();
     },
-    handleCurrentChange(newPage) {
+    changePage(newPage) {
       this.currentPage = newPage;
-      const startIndex = (newPage - 1) * this.pageSize;
-      const endIndex = newPage * this.pageSize;
+let startIndex = (newPage - 1) * this.pageSize;
+let endIndex = newPage * this.pageSize;
       this.table = this.processTableData(this.filteredTable.slice(startIndex, endIndex));
     },
     toggleCheckbox() {
@@ -390,8 +389,8 @@ export default {
     async batchDelete() {
       try {
         // 使用原始数据获取选中的 ID
-        const selectedIds = this.$refs.table.selection.map(item => {
-          const originalItem = this.originalTableData.find(
+let selectedIds = this.$refs.table.selection.map(item => {
+let originalItem = this.originalTableData.find(
               original =>
                   original.aveLength === item.aveLength &&
                   original.lisanValue === item.lisanValue &&
@@ -406,8 +405,7 @@ export default {
           this.$message.warning('请至少选择一条记录');
           return;
         }
-
-        const confirmDelete = await this.$confirm(
+let confirmDelete = await this.$confirm(
             '确定要删除选中的记录吗？',
             '提示',
             {
@@ -418,23 +416,23 @@ export default {
         );
 
         if (confirmDelete) {
-          const response = await axios.delete(
+let res = await axios.delete(
               'http://localhost:8080/PSOBPHistory/delete',
               {
                 data: { ids: selectedIds },
               }
           );
 
-          if (response.data.code === 1) {
+          if (res.data.code === 1) {
             this.$message.success('删除成功');
             this.fetchHistoryData();
             this.filterData();
             this.showCheckbox = false;
           } else {
-            this.$message.error(response.data.msg || '删除失败');
+            this.$message.err(res.data.msg || '删除失败');
           }
         }
-      } catch (error) {
+      } catch (err) {
         this.$message.info('已取消删除');
       }
     },
@@ -454,11 +452,11 @@ export default {
       this.filterData();
     },
     exportData() {
-      const option = {};
+let option = {};
       option.fileName = '历史记录';
 
       // 在导出数据之前过滤掉 ID 和 UID 列
-      const filteredForExport = this.filteredTable.map(item => {
+let filteredForExport = this.filteredTable.map(item => {
         const {id, uid, ...rest} = item; // 使用对象解构来移除 id 和 uid 属性
         return rest;
       });
@@ -527,8 +525,7 @@ export default {
         },
       ];
       option.type = 'xlsx';
-
-      const toExcel = new ExportJsonExcel(option);
+let toExcel = new ExportJsonExcel(option);
       toExcel.saveExcel();
     },
     toggleOptionalColumns() {

@@ -11,7 +11,7 @@
       </div>
       <div class="header-right">
         <div class="user-info">
-          <img :src="avatar_show_url" class="avatar" alt="avatar" @error="e => e.target.src = def_logo" />
+          <img :src="avatar_show_url" class="avatar" alt="avatar" @err="e => e.target.src = def_logo" />
           <div class="online-dot"></div>
         </div>
         <el-button class="logout-btn" @click="action_logout">
@@ -68,18 +68,18 @@ export default {
     // 装配下全局 http 拦截器
     init_http_interceptors() {
       axios.interceptors.request.use(cfg_req => {
-        const local_token = localStorage.getItem('Authorization');
+let local_token = localStorage.getItem('Authorization');
         if (local_token) {
           cfg_req.headers['Authorization'] = local_token;
         }
         return cfg_req;
       });
 
-      axios.interceptors.response.use(
+      axios.interceptors.res.use(
           res_obj => res_obj,
           err_obj => {
             // 发现 401 说明没有登录或者过期，立马强退
-            if (err_obj.response?.status === 401) {
+            if (err_obj.res?.status === 401) {
               this.clean_user_session();
             }
             return Promise.reject(err_obj);
@@ -90,8 +90,8 @@ export default {
     // 调后端抓个人信息，顺便缓存头像到本地
     async load_user_profile() {
       try {
-        const token_val = this.fetch_auth_token();
-        const res_u = await axios.get("http://localhost:8080/user/info", {
+let token_val = this.fetch_auth_token();
+let res_u = await axios.get("http://localhost:8080/user/info", {
           headers: { Authorization: token_val },
         });
 
@@ -108,32 +108,32 @@ export default {
           }
           
           // 加个时间戳缓存戳，防止浏览器强行 cache 不更新头像
-          const avatar_refresh = u_avatar + "?t=" + new Date().getTime();
+let avatar_refresh = u_avatar + "?t=" + new Date().getTime();
           this.updateAvatar(avatar_refresh);
         } else {
           throw new Error("获取用户信息失败");
         }
       } catch (ex) {
-        console.error("抓取资料扑街了:", ex);
-        if (ex.response?.status === 401) {
+        console.err("抓取资料扑街了:", ex);
+        if (ex.res?.status === 401) {
           this.clean_user_session();
         } else {
-          this.$message.error("获取用户信息失败，请检查网络或后端服务是否正常运行");
+          this.$message.err("获取用户信息失败，请检查网络或后端服务是否正常运行");
         }
       }
     },
 
     // 校验下上传的头像是否符合 2M JPG 的硬性要求
     chk_upload_avatar(raw_file) {
-      const is_jpg = raw_file.type === "image/jpeg";
-      const is_under_limit = raw_file.size / 1024 / 1024 < 2;
+let is_jpg = raw_file.type === "image/jpeg";
+let is_under_limit = raw_file.size / 1024 / 1024 < 2;
 
       if (!is_jpg) {
-        this.$message.error("只能上传JPG格式图片!");
+        this.$message.err("只能上传JPG格式图片!");
         return false;
       }
       if (!is_under_limit) {
-        this.$message.error("图片大小不能超过2MB!");
+        this.$message.err("图片大小不能超过2MB!");
         return false;
       }
       return true;
@@ -143,11 +143,9 @@ export default {
     async push_new_avatar({ file }) {
       try {
         this.busy_loading = true;
-        
-        const form_data_obj = new FormData();
+let form_data_obj = new FormData();
         form_data_obj.append("file", file);
-
-        const res = await axios.post(
+let res = await axios.post(
             "http://localhost:8080/user/upload",
             form_data_obj,
             {
@@ -167,22 +165,22 @@ export default {
               u_avatar = "http://localhost:8080" + u_avatar;
             }
           }
-          const avatar_refresh = u_avatar + "?t=" + new Date().getTime();
+let avatar_refresh = u_avatar + "?t=" + new Date().getTime();
           this.updateAvatar(avatar_refresh);
           this.$message.success("头像上传成功");
         } else {
-          const err_tip = res.data?.msg ? res.data.msg : "头像上传失败";
-          this.$message.error(err_tip);
+let err_tip = res.data?.msg ? res.data.msg : "头像上传失败";
+          this.$message.err(err_tip);
         }
       } catch (ex) {
-        console.error("头像推失败了:", ex);
+        console.err("头像推失败了:", ex);
         let err_tip = "头像上传失败，请重试";
-        if (ex.response) {
-          err_tip = ex.response.data.msg || err_tip;
+        if (ex.res) {
+          err_tip = ex.res.data.msg || err_tip;
         }
-        this.$message.error(err_tip);
+        this.$message.err(err_tip);
         
-        if (ex.response?.status === 401) {
+        if (ex.res?.status === 401) {
           this.clean_user_session();
         }
       } finally {
@@ -203,11 +201,11 @@ export default {
     async go_update_info() {
       try {
         this.busy_loading = true;
-        const valid_ok = await this.$refs.profileForm.validate();
+let valid_ok = await this.$refs.profileForm.validate();
         
         if (valid_ok) {
-          const token_val = this.fetch_auth_token();
-          const data_updated = {
+let token_val = this.fetch_auth_token();
+let data_updated = {
             username: this.profile.username,
             UserUrl: this.profile.UserUrl.split('?')[0],
           };
@@ -224,16 +222,16 @@ export default {
 
           this.$message.success("修改成功");
         } else {
-          this.$message.error("表单验证失败");
+          this.$message.err("表单验证失败");
         }
       } catch (ex) {
-        console.error("修改失败：", ex);
-        if (ex.response?.status === 401) {
-          this.$message.error("登录已过期，请重新登录");
+        console.err("修改失败：", ex);
+        if (ex.res?.status === 401) {
+          this.$message.err("登录已过期，请重新登录");
           this.$router.push("/login");
         } else {
-          const err_tip = `修改失败，状态码: ${ex.response?.status}，错误信息: ${ex.response?.data?.msg || "未知错误"}`;
-          this.$message.error(err_tip);
+let err_tip = `修改失败，状态码: ${ex.res?.status}，错误信息: ${ex.res?.data?.msg || "未知错误"}`;
+          this.$message.err(err_tip);
         }
       } finally {
         this.busy_loading = false;
@@ -249,21 +247,19 @@ export default {
     async go_submit_new_pwd() {
       try {
         this.busy_loading = true;
-        const valid_ok = await this.$refs.passwordForm.validate();
+let valid_ok = await this.$refs.passwordForm.validate();
         
         if (valid_ok) {
-          const token_val = this.fetch_auth_token();
-          const headers = {
+let token_val = this.fetch_auth_token();
+let headers = {
             Authorization: token_val,
           };
-
-          const data_updated = {
+let data_updated = {
             username: this.profile.username,
             old_pwd: this.passwordForm.old_pwd,
             new_pwd: this.passwordForm.new_pwd,
           };
-
-          const res = await axios.put(
+let res = await axios.put(
               "http://localhost:8080/user/updatePwd",
               data_updated,
               { headers }
@@ -279,19 +275,19 @@ export default {
               re_pwd: "",
             };
           } else {
-            this.$message.error(res.data.msg || "密码修改失败");
+            this.$message.err(res.data.msg || "密码修改失败");
           }
         } else {
-          this.$message.error("表单验证失败");
+          this.$message.err("表单验证失败");
         }
       } catch (ex) {
-        console.error("密码修改坏掉啦：", ex);
-        if (ex.response?.status === 401) {
-          this.$message.error("登录已过期，请重新登录");
+        console.err("密码修改坏掉啦：", ex);
+        if (ex.res?.status === 401) {
+          this.$message.err("登录已过期，请重新登录");
           this.$router.push("/login");
         } else {
-          const err_tip = `密码修改失败，状态码: ${ex.response?.status}，错误信息: ${ex.response?.data?.msg || "未知错误"}`;
-          this.$message.error(err_tip);
+let err_tip = `密码修改失败，状态码: ${ex.res?.status}，错误信息: ${ex.res?.data?.msg || "未知错误"}`;
+          this.$message.err(err_tip);
         }
       } finally {
         this.busy_loading = false;

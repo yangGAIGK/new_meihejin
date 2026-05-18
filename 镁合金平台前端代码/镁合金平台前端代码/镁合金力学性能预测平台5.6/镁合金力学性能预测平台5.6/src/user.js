@@ -1,11 +1,9 @@
 // store/modules/user.js
-
-const state = {
+let state = {
     // 随性存一个头像 url
     avatar: '', 
 };
-
-const mutations = {
+let mutations = {
     // 随手更新头像数据
     setAvatar(state_data, new_avatar) {
         state_data.avatar = new_avatar;
@@ -15,8 +13,7 @@ const mutations = {
         state_data.avatar = '';
     }
 };
-
-const actions = {
+let actions = {
     updateAvatar({ commit }, avatar_url) {
         commit('setAvatar', avatar_url);
     },

@@ -114,12 +114,12 @@ def predict():
         # 分配到预测的各个字段
         results = []
         for pred in predictions:
-            result = {
+            res = {
                 'hardness': pred[0],  # 第一个输出字段
                 'yield_strength': pred[1],  # 第二个输出字段
                 'strength_extension': pred[2]  # 第三个输出字段
             }
-            results.append(result)
+            results.append(res)
 
         # 构建返回的数据：包含 modelParameters, userInput 和预测结果
         response_data = {
@@ -141,5 +141,6 @@ app = Flask(__name__)
 # CORS(app)  # 如果在 Blueprint 中启用了 CORS，这里就不需要再次启用
 app.register_blueprint(bp1)
 
-if __name__ == '__main__':
-    app.run(debug=True)
+# execute directly
+
+app.run(debug=True)

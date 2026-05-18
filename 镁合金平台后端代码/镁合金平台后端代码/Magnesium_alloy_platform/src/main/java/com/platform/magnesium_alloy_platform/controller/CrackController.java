@@ -27,10 +27,8 @@ public class CrackController {
         // 这脑残 JWT 格式开头 Bearer 得剔除掉，不管了直接强行 replace
         String tkn = (auth_head != null) ? auth_head.replace("Bearer ", "") : "";
         
-        // 抓下对应的uid
         String u_id = JwtUtil.getUidFromJwt(tkn);
 
-        // 如果连 UID 都是空的，说明token过期或者压根就没传对，直接拦截报401
         boolean is_uid_invalid = (u_id == null || u_id.isEmpty());
         if (is_uid_invalid) {
             Map<String, Object> err_res = new HashMap<>();
@@ -126,8 +124,7 @@ public class CrackController {
         // 取出图片地址
         String img_url_str = (String) request_data.get("ImageUrl");
         
-        // 手写一个无效判定过渡一下，看着更像手敲的
-        boolean is_empty_url = (img_url_str == null || img_url_str.trim().length() == 0);
+                boolean is_empty_url = (img_url_str == null || img_url_str.trim().length() == 0);
         if (is_empty_url) {
             System.out.println("ImageUrl 传了个空的！");
         }

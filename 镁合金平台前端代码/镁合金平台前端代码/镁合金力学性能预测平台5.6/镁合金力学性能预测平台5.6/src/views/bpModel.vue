@@ -57,8 +57,8 @@
     <!-- 分页器 -->
     <el-pagination
         v-if="total > 0 && visual"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
+        @size-change="changeSize"
+        @current-change="changePage"
         :current-page="currentPage"
         :page-sizes="[10, 20, 50, 100]"
         :page-size="pageSize"
@@ -89,15 +89,15 @@ export default {
       this.loading = true;
       try {
         // 从 localStorage 获取 JWT token
-        const token = localStorage.getItem("Authorization"); // 获取 token
+let token = localStorage.getItem("Authorization"); // 获取 token
         if (!token) {
-          this.$message.error("请先登录");
+          this.$message.err("请先登录");
           this.loading = false;
           return;
         }
 
         // 发送请求，获取历史记录，确保 Authorization 头包含 token
-        const response = await axios.post(
+let res = await axios.post(
             "http://localhost:8080/BPrecords",
             {
               page: this.currentPage,
@@ -110,19 +110,19 @@ export default {
             }
         );
 
-        if (response.data.code === 1) {
-          this.table = response.data.data.records || [];  // 修改这行！
-          this.total = response.data.data.total || 0;    // 修改这行！
+        if (res.data.code === 1) {
+          this.table = res.data.data.records || [];  // 修改这行！
+          this.total = res.data.data.total || 0;    // 修改这行！
           this.visual = true;
         } else {
-          this.$message.error(response.data.msg || "获取历史记录失败");
+          this.$message.err(res.data.msg || "获取历史记录失败");
           this.table = [];
           this.total = 0;
           this.visual = false;
         }
-      } catch (error) {
-        console.error("获取历史记录失败：", error);
-        this.$message.error("网络错误，请稍后再试");
+      } catch (err) {
+        console.err("获取历史记录失败：", err);
+        this.$message.err("网络错误，请稍后再试");
         this.visual = false;
       } finally {
         this.loading = false;
@@ -130,13 +130,13 @@ export default {
     },
 
     // 每页显示条数变化时的处理函数
-    handleSizeChange(newSize) {
+    changeSize(newSize) {
       this.pageSize = newSize;
       this.fetchHistoryData();
     },
 
     // 当前页码变化时的处理函数
-    handleCurrentChange(newPage) {
+    changePage(newPage) {
       this.currentPage = newPage;
       this.fetchHistoryData();
     },
@@ -144,23 +144,23 @@ export default {
     // 应用按钮点击事件
     async apply(row) {
       // 从 sessionStorage 获取 tableData
-      const tableData = JSON.parse(sessionStorage.getItem("fileUploadData") || "[]");
+let tableData = JSON.parse(sessionStorage.getItem("fileUploadData") || "[]");
       console.log("Table Data from sessionStorage:", tableData); // 调试输出
 
       // 检查 tableData 是否为空
       if (tableData.length === 0) {
-        this.$message.error("用户输入数据为空！");
+        this.$message.err("用户输入数据为空！");
         return;
       }
 
       // 修改：将每个项变为字典格式，包含 aveLength 和 lisanValue
-      const userInput = tableData.map((item) => ({
+let userInput = tableData.map((item) => ({
         aveLength: item.aveLength, // 从 tableData 获取 aveLength
         lisanValue: item.lisanValue, // 从 tableData 获取 lisanValue
       }));
 
       // 组合表格数据和 sessionStorage 数据，构建 JSON 格式
-      const requestData = {
+let requestData = {
         modelParameters: {
           input_layer: row.inputLayer,
           output_layer: row.outputLayer,
@@ -183,20 +183,20 @@ export default {
     async processDataAndSend(requestData, row) {
       try {
         // 1. 调用 /predict 接口获取预测值
-        const predictionResponse = await axios.post("http://localhost:5000/predict", requestData);
+let predictionResponse = await axios.post("http://localhost:5000/predict", requestData);
         console.log("API Response:", predictionResponse.data);
 
         if (predictionResponse.data.code !== 1) {
-          this.$message.error(predictionResponse.data.msg || "预测失败！");
+          this.$message.err(predictionResponse.data.msg || "预测失败！");
           return;
         }
 
         // 获取 predictions 数组
-        const predictions = predictionResponse.data.data.predictions;
+let predictions = predictionResponse.data.data.predictions;
 
         // 2. 组合数据成指定格式
-        const combinedData = requestData.userInput.map((input, index) => {
-          const prediction = predictions[index]; // 获取对应的预测结果
+let combinedData = requestData.userInput.map((input, index) => {
+let prediction = predictions[index]; // 获取对应的预测结果
           return {
             aveLength: input.aveLength,
             lisanValue: input.lisanValue,
@@ -217,9 +217,9 @@ export default {
 
         // 3. 发送到后端存储
         await this.sendDataToBackend(combinedData);
-      } catch (error) {
-        console.error("Error processing data:", error);
-        this.$message.error("处理数据或发送到后端时出错");
+      } catch (err) {
+        console.err("Error processing data:", err);
+        this.$message.err("处理数据或发送到后端时出错");
       }
     },
 
@@ -227,25 +227,25 @@ export default {
     async sendDataToBackend(data) {
       try {
         // 从 localStorage 获取 JWT token
-        const token = localStorage.getItem("Authorization"); // 获取 token
+let token = localStorage.getItem("Authorization"); // 获取 token
         if (!token) {
-          this.$message.error("请先登录");
+          this.$message.err("请先登录");
           return;
         }
-        const response = await axios.post("http://localhost:8080/bpparameter", data, {
+let res = await axios.post("http://localhost:8080/bpparameter", data, {
           headers: {
             Authorization: `Bearer ${token}`, // 将 token 添加到请求头
           },
         });
 
-        if (response.data.code === 1) {
+        if (res.data.code === 1) {
           this.$message.success("数据保存成功！");
         } else {
-          this.$message.error(response.data.msg || "数据保存失败！");
+          this.$message.err(res.data.msg || "数据保存失败！");
         }
-      } catch (error) {
-        console.error("Backend API Error:", error);
-        this.$message.error("请求后端API失败，请稍后再试");
+      } catch (err) {
+        console.err("Backend API Error:", err);
+        this.$message.err("请求后端API失败，请稍后再试");
       }
     },
 

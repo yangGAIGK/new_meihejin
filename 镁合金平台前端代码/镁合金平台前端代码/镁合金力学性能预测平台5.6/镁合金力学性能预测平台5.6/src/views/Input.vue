@@ -136,7 +136,7 @@ export default {
     checkLoginStatus() {
       this.uid = localStorage.getItem("uid");
       if (!this.uid) {
-        this.$message.error("未登录，请先登录！");
+        this.$message.err("未登录，请先登录！");
       }
     },
     submitForm(formName) {
@@ -166,35 +166,32 @@ export default {
           }
 
           console.log("请求体数据：", formData);
-
-          const endpoint = formName === "bpRuleForm" ? "/parameter/BP" : "/parameter/PSO";
-
-          const token = localStorage.getItem('Authorization')
+let endpoint = formName === "bpRuleForm" ? "/parameter/BP" : "/parameter/PSO";
+let token = localStorage.getItem('Authorization')
           if (!token) {
-            this.$message.error('未找到有效的Token，请登录');
+            this.$message.err('未找到有效的Token，请登录');
             return;
           }
-
-          const config = {
+let config = {
             headers: {
               'Authorization': `Bearer ${token}`,
             }
           };
 
           axios.post(`http://localhost:8080${endpoint}`, formData, config)
-              .then(response => {
-                if (response.data.code === 1) {
+              .then(res => {
+                if (res.data.code === 1) {
                   this.$message.success('提交成功！');
                 } else {
-                  this.$message.error('提交失败：' + response.data.msg);
+                  this.$message.err('提交失败：' + res.data.msg);
                 }
               })
-              .catch(error => {
-                console.error('提交失败：', error.response);
-                this.$message.error('提交失败');
+              .catch(err => {
+                console.err('提交失败：', err.res);
+                this.$message.err('提交失败');
               });
         } else {
-          this.$message.error('表单验证失败，请检查输入');
+          this.$message.err('表单验证失败，请检查输入');
           return false;
         }
       });
@@ -204,10 +201,10 @@ export default {
     },
     loadLatestData(formName, endpoint) {
       axios.post(`http://localhost:8080${endpoint}`)
-          .then(response => {
-            if (response.data.code === 1 && response.data.data) {
-              const latestData = response.data.data;
-              const formData = this[formName.replace("RuleForm", "")];
+          .then(res => {
+            if (res.data.code === 1 && res.data.data) {
+let latestData = res.data.data;
+let formData = this[formName.replace("RuleForm", "")];
 
               if (formName === "bpRuleForm") {
                 formData.inputLayer = latestData.inputLayer || null;
@@ -226,12 +223,12 @@ export default {
 
               this.$message.success("最新数据加载成功！");
             } else {
-              this.$message.error("加载失败：" + response.data.msg);
+              this.$message.err("加载失败：" + res.data.msg);
             }
           })
-          .catch(error => {
-            console.error("加载失败：", error);
-            this.$message.error("加载失败");
+          .catch(err => {
+            console.err("加载失败：", err);
+            this.$message.err("加载失败");
           });
     }
   }

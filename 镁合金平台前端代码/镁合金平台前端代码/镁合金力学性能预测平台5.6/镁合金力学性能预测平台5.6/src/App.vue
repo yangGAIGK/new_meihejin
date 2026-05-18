@@ -7,7 +7,7 @@
 <style lang="less">
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-// ========== 设计 Token ==========
+
 :root {
   --bg-base: #0d1117;
   --bg-surface: #161b22;
@@ -45,7 +45,7 @@ body {
   background-color: var(--bg-base);
 }
 
-// ========== Element UI 全局覆盖 ==========
+
 
 // 表格
 .el-table {
@@ -84,7 +84,7 @@ body {
     }
   }
 
-  .el-table__empty-block {
+  .el-table__no_data_div {
     background-color: var(--bg-elevated) !important;
     color: var(--text-secondary) !important;
   }
@@ -254,7 +254,7 @@ body {
   }
 }
 
-// ========== 兜底全局覆盖（对抗各页面 scoped 白色硬编码）==========
+
 
 // 通用容器类：白色/浅色背景全部替换
 .container,

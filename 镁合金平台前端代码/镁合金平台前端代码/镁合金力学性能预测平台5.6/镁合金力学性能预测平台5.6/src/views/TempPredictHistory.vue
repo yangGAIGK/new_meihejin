@@ -89,8 +89,8 @@ export default {
   computed: {
     // 纯手工计算切片分页数据
     paged_display_list() {
-      const idx_start = (this.page_idx - 1) * this.page_limit;
-      const idx_end = idx_start + this.page_limit;
+let idx_start = (this.page_idx - 1) * this.page_limit;
+let idx_end = idx_start + this.page_limit;
       return this.filtered_data_list.slice(idx_start, idx_end);
     }
   },
@@ -107,14 +107,14 @@ export default {
   methods: {
     // 快捷抓取 JWT 首部
     retrieve_jwt_headers() {
-      const tkn_val = localStorage.getItem('Authorization');
+let tkn_val = localStorage.getItem('Authorization');
       return { Authorization: tkn_val || '' };
     },
 
     // 调接口拉取整个测温历史
     async fetch_history_api() {
       try {
-        const res = await axios.get(`${this.api_base_domain}/tempHistory/list`, { headers: this.retrieve_jwt_headers() });
+let res = await axios.get(`${this.api_base_domain}/tempHistory/list`, { headers: this.retrieve_jwt_headers() });
         if (res.data && res.data.code === 1) {
           // 格式化时间显示，免得后面多出T字母
           this.history_raw_list = res.data.data.map(item => {
@@ -125,22 +125,22 @@ export default {
           });
           this.do_query_filter();
         } else {
-          this.$message.error(res.data.msg || '获取历史记录失败');
+          this.$message.err(res.data.msg || '获取历史记录失败');
         }
       } catch (ex) {
-        console.error("历史请求彻底挂了:", ex);
-        this.$message.error('获取历史记录请求失败');
+        console.err("历史请求彻底挂了:", ex);
+        this.$message.err('获取历史记录请求失败');
       }
     },
 
     // 跑一下本地的日期过滤
     do_query_filter() {
       if (this.date_range_picker && this.date_range_picker.length === 2) {
-        const time_start = new Date(this.date_range_picker[0] + ' 00:00:00').getTime();
-        const time_end = new Date(this.date_range_picker[1] + ' 23:59:59').getTime();
+let time_start = new Date(this.date_range_picker[0] + ' 00:00:00').getTime();
+let time_end = new Date(this.date_range_picker[1] + ' 23:59:59').getTime();
         
         this.filtered_data_list = this.history_raw_list.filter(item => {
-          const item_ms = new Date(item.time.replace(' ', 'T')).getTime();
+let item_ms = new Date(item.time.replace(' ', 'T')).getTime();
           return item_ms >= time_start && item_ms <= time_end;
         });
       } else {
@@ -161,17 +161,17 @@ export default {
         type: 'warning'
       }).then(async () => {
         try {
-          const res = await axios.delete(`${this.api_base_domain}/tempHistory/delete/${tgt_id}`, { headers: this.retrieve_jwt_headers() });
+let res = await axios.delete(`${this.api_base_domain}/tempHistory/delete/${tgt_id}`, { headers: this.retrieve_jwt_headers() });
           
           if (res.data && res.data.code === 1) {
             this.$message.success('删除成功');
             this.fetch_history_api();
           } else {
-            this.$message.error(res.data.msg || '删除失败');
+            this.$message.err(res.data.msg || '删除失败');
           }
         } catch (ex) {
-          console.error("单删挂机:", ex);
-          this.$message.error('删除请求失败');
+          console.err("单删挂机:", ex);
+          this.$message.err('删除请求失败');
         }
       }).catch(() => {});
     },
@@ -182,18 +182,18 @@ export default {
         type: 'warning'
       }).then(async () => {
         try {
-          const ids_arr = this.checked_row_items.map(row => row.id);
-          const res = await axios.post(`${this.api_base_domain}/tempHistory/batchDelete`, ids_arr, { headers: this.retrieve_jwt_headers() });
+let ids_arr = this.checked_row_items.map(row => row.id);
+let res = await axios.post(`${this.api_base_domain}/tempHistory/batchDelete`, ids_arr, { headers: this.retrieve_jwt_headers() });
           
           if (res.data && res.data.code === 1) {
             this.$message.success('批量删除成功');
             this.fetch_history_api();
           } else {
-            this.$message.error(res.data.msg || '批量删除失败');
+            this.$message.err(res.data.msg || '批量删除失败');
           }
         } catch (ex) {
-          console.error("批删崩裂:", ex);
-          this.$message.error('批量删除请求失败');
+          console.err("批删崩裂:", ex);
+          this.$message.err('批量删除请求失败');
         }
       }).catch(() => {});
     },
@@ -205,12 +205,10 @@ export default {
       }
       
       // 升序排列时间线，不然画图会错乱交叉
-      const sorted_data = [...this.filtered_data_list].sort((a, b) => new Date(a.time) - new Date(b.time));
-      
-      const labels_x = sorted_data.map(item => item.time);
-      const values_y = sorted_data.map(item => item.temp);
-      
-      const chart_opt = {
+let sorted_data = [...this.filtered_data_list].sort((a, b) => new Date(a.time) - new Date(b.time));
+let labels_x = sorted_data.map(item => item.time);
+let values_y = sorted_data.map(item => item.temp);
+let chart_opt = {
         tooltip: {
           trigger: 'axis'
         },

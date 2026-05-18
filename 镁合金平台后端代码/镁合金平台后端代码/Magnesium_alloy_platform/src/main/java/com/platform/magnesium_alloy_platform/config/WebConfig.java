@@ -18,7 +18,8 @@ public class WebConfig implements WebMvcConfigurer {
     private JwtTokenInterceptor jwtTokenInterceptor;
 
     @Override
-    public void addInterceptors(InterceptorRegistry registry) {//注册自定义的拦截器对象
+    public void addInterceptors(InterceptorRegistry registry) {
+        //注册自定义的拦截器对象
         registry.addInterceptor(jwtTokenInterceptor).addPathPatterns("/**")
                 .excludePathPatterns("/login","/registerservlet");//要拦截的路径是所有的路径
     }

@@ -39,7 +39,7 @@ export default {
   },
   mounted() {
     // 页面加载时从 sessionStorage 获取之前存储的数据
-    const storedData = sessionStorage.getItem('tableData');
+let storedData = sessionStorage.getItem('tableData');
     if (storedData) {
       this.tableData = JSON.parse(storedData); // 将存储的 JSON 字符串解析为数组
       this.visual = true; // 如果有数据，显示表格
@@ -50,7 +50,7 @@ export default {
     checkLoginStatus() {
       this.uid = localStorage.getItem("uid");
       if (!this.uid) {
-        this.$message.error("未登录，请先登录！");
+        this.$message.err("未登录，请先登录！");
       }
     },
     async insert() {
@@ -66,11 +66,11 @@ export default {
       }
 
       // 校验是否为数字
-      const parsedAveLength = parseFloat(aveLength);
-      const parsedLisanValue = parseFloat(lisanValue);
+let parsedAveLength = parseFloat(aveLength);
+let parsedLisanValue = parseFloat(lisanValue);
 
       if (isNaN(parsedAveLength) || isNaN(parsedLisanValue)) {
-        this.$message.error("请输入有效的数字");
+        this.$message.err("请输入有效的数字");
         return;
       }
 
@@ -94,25 +94,25 @@ export default {
       this.loading = true;
       try {
         // 从 localStorage 获取 JWT token
-        const token = localStorage.getItem("Authorization"); // 获取 token
+let token = localStorage.getItem("Authorization"); // 获取 token
         if (!token) {
-          this.$message.error("请先登录");
+          this.$message.err("请先登录");
           this.loading = false;
           return;
         }
 
         // 这里可以添加调用后端接口获取历史数据的逻辑
         // 示例：
-        // const response = await axios.get('/api/history-data', {
+        // const res = await axios.get('/api/history-data', {
         //   headers: {
         //     'Authorization': `Bearer ${token}`
         //   }
         // });
-        // this.tableData = response.data;
+        // this.tableData = res.data;
 
-      } catch (error) {
-        console.error("获取历史数据失败：", error);
-        this.$message.error("获取历史数据失败，请重试");
+      } catch (err) {
+        console.err("获取历史数据失败：", err);
+        this.$message.err("获取历史数据失败，请重试");
       } finally {
         this.loading = false;
       }
